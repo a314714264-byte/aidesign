@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-admin/
+.vite/
+*.local
+*.log
+*.txt
+*.bat
+*.py
+.env
+.env.*

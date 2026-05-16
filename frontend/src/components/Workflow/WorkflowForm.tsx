@@ -1,0 +1,274 @@
+import { useState, useCallback, useEffect } from 'react';
+import { Input, InputNumber, Slider, Select, Button, Card, Typography, App, Divider } from 'antd';
+import { UploadOutlined } from '@ant-design/icons';
+import type { FormFieldSchema } from '@/types';
+import client from '@/api/client';
+
+const { TextArea } = Input;
+
+interface WorkflowFormProps {
+  formSchema: FormFieldSchema[];
+  values: Record<string, unknown>;
+  onChange: (values: Record<string, unknown>) => void;
+}
+
+function WorkflowForm({ formSchema, values, onChange }: WorkflowFormProps) {
+  const handleChange = useCallback(
+    (nodeId: string, field: string, value: unknown) => {
+      onChange({ ...values, [`${nodeId}.${field}`]: value });
+    },
+    [values, onChange]
+  );
+
+  const basicFields = formSchema.filter((f) => f.group !== 'advanced' && f.visible !== false);
+  const advancedFields = formSchema.filter((f) => f.group === 'advanced' && f.visible !== false);
+
+  const renderField = (field: FormFieldSchema) => {
+    const fieldKey = `${field.node_id}.${field.field}`;
+    const currentValue = values[fieldKey] ?? field.default;
+
+    switch (field.type) {
+      case 'textarea':
+        return (
+          <div key={fieldKey} style={{ marginBottom: 16 }}>
+            <Typography.Text strong style={{ display: 'block', marginBottom: 4 }}>
+              {field.label}
+            </Typography.Text>
+            <TextArea
+              value={String(currentValue ?? '')}
+              onChange={(e) => handleChange(field.node_id, field.field, e.target.value)}
+              rows={3}
+            />
+          </div>
+        );
+
+      case 'text':
+        return (
+          <div key={fieldKey} style={{ marginBottom: 16 }}>
+            <Typography.Text strong style={{ display: 'block', marginBottom: 4 }}>
+              {field.label}
+            </Typography.Text>
+            <Input
+              value={String(currentValue ?? '')}
+              onChange={(e) => handleChange(field.node_id, field.field, e.target.value)}
+            />
+          </div>
+        );
+
+      case 'slider':
+        return (
+          <div key={fieldKey} style={{ marginBottom: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+              <Typography.Text strong>{field.label}</Typography.Text>
+              <Typography.Text type="secondary">{Number(currentValue)}</Typography.Text>
+            </div>
+            <Slider
+              value={Number(currentValue)}
+              onChange={(v) => handleChange(field.node_id, field.field, v)}
+              min={field.min ?? 0}
+              max={field.max ?? 100}
+              step={field.step ?? 1}
+            />
+          </div>
+        );
+
+      case 'select':
+        return (
+          <div key={fieldKey} style={{ marginBottom: 16 }}>
+            <Typography.Text strong style={{ display: 'block', marginBottom: 4 }}>
+              {field.label}
+            </Typography.Text>
+            <Select
+              value={String(currentValue ?? '')}
+              onChange={(v) => handleChange(field.node_id, field.field, v)}
+              style={{ width: '100%' }}
+              options={field.options?.map((opt: unknown) =>
+                typeof opt === 'object' && opt !== null
+                  ? { label: String((opt as Record<string, unknown>).label || (opt as Record<string, unknown>).value), value: (opt as Record<string, unknown>).value }
+                  : { label: String(opt), value: opt }
+              )}
+            />
+          </div>
+        );
+
+      case 'seed':
+        return (
+          <div key={fieldKey} style={{ marginBottom: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+              <Typography.Text strong>{field.label}</Typography.Text>
+              <Button
+                size="small"
+                onClick={() =>
+                  handleChange(
+                    field.node_id,
+                    field.field,
+                    Math.floor(Math.random() * 2147483647)
+                  )
+                }
+              >
+                随机
+              </Button>
+            </div>
+            <InputNumber
+              value={Number(currentValue)}
+              onChange={(v) => handleChange(field.node_id, field.field, v ?? 0)}
+              style={{ width: '100%' }}
+            />
+          </div>
+        );
+
+      case 'image_upload':
+        return (
+          <ImageUploadField
+            key={fieldKey}
+            field={field}
+            fieldKey={fieldKey}
+            currentValue={currentValue}
+            handleChange={handleChange}
+          />
+        );
+
+      case 'number':
+        return (
+          <div key={fieldKey} style={{ marginBottom: 16 }}>
+            <Typography.Text strong style={{ display: 'block', marginBottom: 4 }}>
+              {field.label}
+            </Typography.Text>
+            <InputNumber
+              value={Number(currentValue)}
+              onChange={(v) => handleChange(field.node_id, field.field, v ?? 0)}
+              min={field.min}
+              max={field.max}
+              step={field.step}
+              style={{ width: '100%' }}
+            />
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  if (formSchema.length === 0) {
+    return (
+      <div style={{ textAlign: 'center', padding: 40, color: '#9ca3af' }}>
+        暂无可用参数字段
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      {basicFields.length > 0 && (
+        <Card title="基本参数" size="small" style={{ marginBottom: 16 }}>
+          {basicFields.map(renderField)}
+        </Card>
+      )}
+
+      {advancedFields.length > 0 && (
+        <Card title="高级参数" size="small">
+          {advancedFields.map(renderField)}
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function ImageUploadField({
+  field,
+  fieldKey,
+  currentValue,
+  handleChange,
+}: {
+  field: FormFieldSchema;
+  fieldKey: string;
+  currentValue: unknown;
+  handleChange: (nodeId: string, fieldName: string, value: unknown) => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
+  const { message } = App.useApp();
+  const apiBase = '/api/v1';
+
+  useEffect(() => {
+    return () => {
+      if (preview) {
+        URL.revokeObjectURL(preview);
+      }
+    };
+  }, [preview]);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (preview) {
+      URL.revokeObjectURL(preview);
+    }
+    const objectUrl = URL.createObjectURL(file);
+    setPreview(objectUrl);
+
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await client.post<{ name: string }>('/workflows/upload-image', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      handleChange(field.node_id, field.field, res.data.name);
+      message.success('图片上传成功');
+    } catch {
+      message.error('图片上传失败');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div style={{ marginBottom: 16 }}>
+      <Typography.Text strong style={{ display: 'block', marginBottom: 4 }}>
+        {field.label}
+      </Typography.Text>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <label
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            cursor: uploading ? 'not-allowed' : 'pointer',
+            padding: '4px 12px',
+            border: '1px solid #d9d9d9',
+            borderRadius: 6,
+            fontSize: 13,
+            opacity: uploading ? 0.6 : 1,
+          }}
+        >
+          <UploadOutlined />
+          {uploading ? '上传中...' : '选择图片'}
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            onChange={handleFileChange}
+            disabled={uploading}
+            style={{ display: 'none' }}
+          />
+        </label>
+      </div>
+      {preview && (
+        <img
+          src={preview}
+          alt="预览"
+          style={{ height: 80, width: 80, objectFit: 'cover', borderRadius: 6, border: '1px solid #f0f0f0', marginTop: 8 }}
+        />
+      )}
+      {typeof currentValue === 'string' && currentValue && (
+        <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 4 }}>
+          当前文件: {currentValue}
+        </Typography.Text>
+      )}
+    </div>
+  );
+}
+
+export default WorkflowForm;
