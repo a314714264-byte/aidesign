@@ -25,11 +25,17 @@ npm run build:admin    # Build admin frontend
 npm run build:all      # Build both
 ```
 
-### Docker
+### Docker (Production)
 ```bash
-docker compose up -d --build
-docker compose logs -f
+docker compose up -d --build    # Build and start all services
+docker compose logs -f          # Follow logs
+docker compose down             # Stop all services
 ```
+- User frontend: port `4000` → nginx port 80
+- Admin frontend: port `4001` → nginx port 81
+- Backend: internal only (port 8000), accessed via nginx reverse proxy
+- Env config: `backend/.env.production` (loaded via `env_file` in docker-compose.yml)
+- Data persisted in Docker named volumes: `ai-creative-data`, `ai-creative-uploads`, `ai-creative-results`
 
 ### Access Points (dev)
 - User frontend: http://localhost:3000
@@ -110,12 +116,13 @@ Maps `{provider}_{type}` to concrete providers:
 
 ## Configuration
 
-Backend settings via `backend/.env` (Pydantic Settings). Key variables:
+Backend settings via `backend/.env` (dev) or `backend/.env.production` (Docker), loaded by Pydantic Settings. Key variables:
 - `DATABASE_URL` — SQLite default, supports PostgreSQL
 - `JWT_SECRET_KEY`, `MASTER_KEY` — must be set in production
 - `AI_API_BASE_URL` — AI API gateway endpoint
-- `ADMIN_USERNAME/EMAIL/PASSWORD` — admin seed credentials
+- `ADMIN_USERNAME/EMAIL/PASSWORD` — admin seed credentials (default: 15705964029 / Hy970623)
 - `COMFYUI_URL` — ComfyUI server for workflows
+- `CORS_ORIGINS` — set to `*` in Docker for NAS deployment
 - Dev mode auto-fills missing secrets with warning logs
 
 ## Database

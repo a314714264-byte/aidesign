@@ -4,7 +4,6 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 import os
 from app.config import settings
@@ -64,6 +63,11 @@ async def lifespan(app: FastAPI):
                     remark="系统初始化管理员充值",
                 )
                 db.add(credit_log)
+                await db.flush()
+            else:
+                # 管理员已存在，同步更新用户名和密码
+                admin_user.username = settings.ADMIN_USERNAME
+                admin_user.password_hash = hash_password(settings.ADMIN_PASSWORD)
                 await db.flush()
 
             # 4. 插入 AI 模型（如果不存在）
@@ -554,7 +558,6 @@ app.include_router(workflow_router)
 app.include_router(workflow_run_router)
 
 os.makedirs(os.path.join(settings.WORKFLOW_STORAGE_PATH, "results"), exist_ok=True)
-app.mount("/api/v1/workflow-files/results", StaticFiles(directory=os.path.join(settings.WORKFLOW_STORAGE_PATH, "results")), name="workflow-results")
 
 
 # 全局异常处理：处理请求验证错误（422）

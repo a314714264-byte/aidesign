@@ -134,6 +134,7 @@ async def upload_video(
 @upload_router.get("/files/images/{filename}")
 async def serve_image(
     filename: str,
+    current_user: dict = Depends(get_current_user),
 ):
     filepath = _validate_filepath(filename, "images")
     if not os.path.exists(filepath):
@@ -154,6 +155,7 @@ async def serve_image(
 @upload_router.get("/files/videos/{filename}")
 async def serve_video(
     filename: str,
+    current_user: dict = Depends(get_current_user),
 ):
     filepath = _validate_filepath(filename, "videos")
     if not os.path.exists(filepath):

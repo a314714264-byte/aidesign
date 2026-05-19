@@ -1,5 +1,6 @@
 import json
 import copy
+import random
 from typing import Any
 
 
@@ -225,13 +226,17 @@ class WorkflowParser:
                     continue
                 field_type, extra = self._infer_field_type(field_name, field_value)
                 is_basic = field_name in ("text", "prompt", "positive", "negative", "image", "strength", "denoise")
+                is_advanced_visible = field_name in ("seed", "noise_seed", "control_after_generate")
+                default_value = field_value
+                if field_name == "control_after_generate":
+                    default_value = "randomize"
                 form_fields.append({
                     "node_id": node_id, "field": field_name, "type": field_type,
                     "label": self._get_label(class_type, field_name, node_id),
-                    "default": field_value, "options": extra.get("options"),
+                    "default": default_value, "options": extra.get("options"),
                     "min": extra.get("min"), "max": extra.get("max"),
                     "step": extra.get("step"), "group": "basic" if is_basic else "advanced",
-                    "visible": is_basic,
+                    "visible": is_basic or is_advanced_visible,
                 })
 
         return form_fields
@@ -269,6 +274,14 @@ class WorkflowParser:
                     field_name = str(field.get("field", ""))
                     if node_id and field_name:
                         allowed_keys.add(f"{node_id}.{field_name}")
+        else:
+            for node_id, node_def in workflow.items():
+                if not isinstance(node_def, dict):
+                    continue
+                inputs = node_def.get("inputs", {})
+                for field_name in inputs:
+                    if not isinstance(inputs[field_name], list):
+                        allowed_keys.add(f"{node_id}.{field_name}")
         for key, value in user_input.items():
             if allowed_keys and key not in allowed_keys:
                 continue
@@ -285,6 +298,27 @@ class WorkflowParser:
                             if isinstance(node, dict) and "inputs" in node:
                                 node["inputs"][field] = value
                             break
+
+        for node_id, node_def in workflow.items():
+            if not isinstance(node_def, dict):
+                continue
+            inputs = node_def.get("inputs", {})
+            control = inputs.get("control_after_generate", "fixed")
+            if control == "randomize":
+                for seed_field in ("seed", "noise_seed"):
+                    if seed_field in inputs:
+                        inputs[seed_field] = random.randint(0, 2147483647)
+            elif control == "increment":
+                for seed_field in ("seed", "noise_seed"):
+                    if seed_field in inputs:
+                        current = inputs[seed_field]
+                        inputs[seed_field] = (int(current) + 1) % 2147483648
+            elif control == "decrement":
+                for seed_field in ("seed", "noise_seed"):
+                    if seed_field in inputs:
+                        current = inputs[seed_field]
+                        inputs[seed_field] = (int(current) - 1) % 2147483648
+
         return workflow
 
 

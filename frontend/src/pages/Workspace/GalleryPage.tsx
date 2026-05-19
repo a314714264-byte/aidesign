@@ -39,7 +39,7 @@ function GalleryPage() {
 
   return (
     <div className="page-container">
-      <div style={{ marginBottom: 32 }}>
+      <div style={{ marginBottom: 20 }}>
         <h1 className="section-title">我的作品</h1>
         <p className="section-subtitle">查看和管理你的所有 AI 生成作品</p>
       </div>
@@ -90,13 +90,13 @@ function GalleryPage() {
           style={{
             background: '#ffffff',
             border: '1px solid #e0e0e0',
-            borderRadius: 18,
-            padding: '80px 24px',
+            borderRadius: 12,
+            padding: '48px 20px',
             textAlign: 'center',
           }}
         >
-          <AppstoreOutlined style={{ fontSize: 48, color: '#d2d2d7', marginBottom: 16 }} />
-          <p style={{ color: '#7a7a7a', fontSize: 17, letterSpacing: '-0.374px' }}>
+          <AppstoreOutlined style={{ fontSize: 32, color: '#d2d2d7', marginBottom: 16 }} />
+          <p style={{ color: '#7a7a7a', fontSize: 13, letterSpacing: '-0.1px' }}>
             还没有作品，去创作吧
           </p>
         </div>
@@ -111,7 +111,7 @@ function GalleryPage() {
           </Row>
 
           {total > 12 && (
-            <div style={{ textAlign: 'center', marginTop: 32 }}>
+            <div style={{ textAlign: 'center', marginTop: 24 }}>
               <Pagination
                 current={page}
                 total={total}

@@ -60,7 +60,7 @@ function TaskCard({ task }: TaskCardProps) {
     <>
       <Card
         style={{
-          borderRadius: 18,
+          borderRadius: 12,
           border: '1px solid #e0e0e0',
           boxShadow: 'none',
           overflow: 'hidden',
@@ -72,7 +72,7 @@ function TaskCard({ task }: TaskCardProps) {
           style={{
             position: 'relative',
             background: '#f5f5f7',
-            minHeight: 200,
+            minHeight: 160,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -83,7 +83,7 @@ function TaskCard({ task }: TaskCardProps) {
             task.type === 'video' ? (
               <video
                 src={resultUrl}
-                style={{ width: '100%', maxHeight: 300, objectFit: 'cover' }}
+                style={{ width: '100%', maxHeight: 240, objectFit: 'cover' }}
                 controls
                 preload="metadata"
               />
@@ -91,52 +91,52 @@ function TaskCard({ task }: TaskCardProps) {
               <Image
                 src={resultUrl}
                 alt={task.prompt}
-                style={{ width: '100%', maxHeight: 300, objectFit: 'cover' }}
+                style={{ width: '100%', maxHeight: 240, objectFit: 'cover' }}
                 preview={false}
                 onClick={() => setPreviewOpen(true)}
               />
             )
           ) : task.status === 'completed' ? (
-            <div style={{ textAlign: 'center', padding: 40 }}>
-              <CheckCircleOutlined style={{ fontSize: 32, color: '#34c759' }} />
-              <p style={{ marginTop: 12, color: '#7a7a7a', fontSize: 14 }}>
+            <div style={{ textAlign: 'center', padding: 32 }}>
+              <CheckCircleOutlined style={{ fontSize: 24, color: '#34c759' }} />
+              <p style={{ marginTop: 8, color: '#7a7a7a', fontSize: 12 }}>
                 生成完成，结果处理中
               </p>
             </div>
           ) : task.status === 'processing' ? (
-            <div style={{ textAlign: 'center', padding: 40 }}>
-              <LoadingOutlined style={{ fontSize: 32, color: '#0066cc' }} spin />
-              <p style={{ marginTop: 12, color: '#7a7a7a', fontSize: 14, letterSpacing: '-0.224px' }}>
+            <div style={{ textAlign: 'center', padding: 32 }}>
+              <LoadingOutlined style={{ fontSize: 24, color: '#0066cc' }} spin />
+              <p style={{ marginTop: 8, color: '#7a7a7a', fontSize: 12, letterSpacing: '-0.1px' }}>
                 正在生成...
               </p>
             </div>
           ) : task.status === 'failed' ? (
-            <div style={{ textAlign: 'center', padding: 40 }}>
-              <CloseCircleOutlined style={{ fontSize: 32, color: '#ff3b30' }} />
-              <p style={{ marginTop: 12, color: '#7a7a7a', fontSize: 14, letterSpacing: '-0.224px' }}>
+            <div style={{ textAlign: 'center', padding: 32 }}>
+              <CloseCircleOutlined style={{ fontSize: 24, color: '#ff3b30' }} />
+              <p style={{ marginTop: 8, color: '#7a7a7a', fontSize: 12, letterSpacing: '-0.1px' }}>
                 生成失败
               </p>
             </div>
           ) : (
-            <div style={{ textAlign: 'center', padding: 40 }}>
-              <ClockCircleOutlined style={{ fontSize: 32, color: '#d2d2d7' }} />
-              <p style={{ marginTop: 12, color: '#7a7a7a', fontSize: 14, letterSpacing: '-0.224px' }}>
+            <div style={{ textAlign: 'center', padding: 32 }}>
+              <ClockCircleOutlined style={{ fontSize: 24, color: '#d2d2d7' }} />
+              <p style={{ marginTop: 8, color: '#7a7a7a', fontSize: 12, letterSpacing: '-0.1px' }}>
                 排队中
               </p>
             </div>
           )}
         </div>
 
-        <div style={{ padding: 16 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+        <div style={{ padding: 12 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
             <Tag
               color={status.color}
               style={{
                 borderRadius: 9999,
                 margin: 0,
-                fontSize: 12,
-                padding: '1px 8px',
-                letterSpacing: '-0.12px',
+                fontSize: 10,
+                padding: '0 6px',
+                letterSpacing: '-0.1px',
                 border: 'none',
                 background: `${status.color}15`,
                 color: status.color,
@@ -144,18 +144,18 @@ function TaskCard({ task }: TaskCardProps) {
             >
               {status.icon} {status.label}
             </Tag>
-            <span style={{ fontSize: 12, color: '#7a7a7a', letterSpacing: '-0.12px' }}>
+            <span style={{ fontSize: 10, color: '#7a7a7a', letterSpacing: '-0.1px' }}>
               {task.type === 'image' ? '图片' : '视频'}
             </span>
           </div>
 
           <p
             style={{
-              fontSize: 14,
-              lineHeight: 1.43,
-              letterSpacing: '-0.224px',
+              fontSize: 12,
+              lineHeight: 1.45,
+              letterSpacing: '-0.1px',
               color: '#1d1d1f',
-              marginBottom: 12,
+              marginBottom: 8,
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               display: '-webkit-box',
@@ -166,13 +166,13 @@ function TaskCard({ task }: TaskCardProps) {
             {task.prompt}
           </p>
 
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div style={{ display: 'flex', gap: 4 }}>
             <Button
               type="text"
               size="small"
               icon={<CopyOutlined />}
               onClick={handleCopyPrompt}
-              style={{ fontSize: 13, color: '#7a7a7a' }}
+              style={{ fontSize: 11, color: '#7a7a7a' }}
             >
               复制
             </Button>
@@ -182,7 +182,7 @@ function TaskCard({ task }: TaskCardProps) {
                 size="small"
                 icon={<DownloadOutlined />}
                 onClick={handleDownload}
-                style={{ fontSize: 13, color: '#7a7a7a' }}
+                style={{ fontSize: 11, color: '#7a7a7a' }}
               >
                 下载
               </Button>

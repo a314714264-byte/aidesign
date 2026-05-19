@@ -303,10 +303,10 @@ function WorkshopPage() {
   const images = (runStore.resultData as { images?: { url: string; filename: string }[] })?.images || [];
 
   return (
-    <div style={{ padding: 24, height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ padding: 20, height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
         <div>
-          <h2 style={{ fontSize: 20, fontWeight: 600, margin: 0 }}>{workflow.name}</h2>
+          <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>{workflow.name}</h2>
           {workflow.description && <Text type="secondary">{workflow.description}</Text>}
         </div>
         <Space>
@@ -321,7 +321,6 @@ function WorkshopPage() {
             onClick={handleRun}
             loading={runStore.status === 'running'}
             disabled={runStore.status === 'running' || !comfyuiStatus?.connected}
-            size="large"
           >
             {runStore.status === 'running' ? '执行中...' : '运行'}
           </Button>
@@ -329,13 +328,13 @@ function WorkshopPage() {
       </div>
 
       <div style={{ flex: 1, display: 'flex', gap: 16, overflow: 'hidden' }}>
-        <div style={{ width: 380, overflowY: 'auto', paddingRight: 8 }}>
-          <Card title="基本参数" size="small" style={{ marginBottom: 12, borderRadius: 8 }}>
+        <div style={{ width: 320, overflowY: 'auto', paddingRight: 8 }}>
+          <Card title="基本参数" size="small" style={{ marginBottom: 8, borderRadius: 12 }}>
             {basicFields.map(renderFormField)}
             {basicFields.length === 0 && <Text type="secondary">无基本参数</Text>}
           </Card>
           {advancedFields.length > 0 && (
-            <Card title={<><SettingOutlined /> 高级参数</>} size="small" style={{ borderRadius: 8 }}>
+            <Card title={<><SettingOutlined /> 高级参数</>} size="small" style={{ borderRadius: 12 }}>
               {advancedFields.map(renderFormField)}
             </Card>
           )}
@@ -343,7 +342,7 @@ function WorkshopPage() {
 
         <div style={{ flex: 1, overflowY: 'auto' }}>
           {runStore.status === 'running' && (
-            <Card style={{ borderRadius: 8, marginBottom: 12 }}>
+            <Card style={{ borderRadius: 12, marginBottom: 12 }}>
               <div style={{ textAlign: 'center', padding: '20px 0' }}>
                 <Spin size="large" />
                 <div style={{ marginTop: 12 }}>
@@ -362,7 +361,7 @@ function WorkshopPage() {
           )}
 
           {runStore.status === 'failed' && (
-            <Card style={{ borderRadius: 8, marginBottom: 12 }}>
+            <Card style={{ borderRadius: 12, marginBottom: 12 }}>
               <Result
                 status="error"
                 title="执行失败"
@@ -373,14 +372,14 @@ function WorkshopPage() {
           )}
 
           {images.length > 0 && (
-            <Card title="生成结果" size="small" style={{ borderRadius: 8 }}>
+            <Card title="生成结果" size="small" style={{ borderRadius: 12 }}>
               <Row gutter={[12, 12]}>
                 {images.map((img, idx) => (
                   <Col xs={12} sm={8} md={6} key={idx}>
                     <Image
                       src={img.url}
                       alt={img.filename}
-                      style={{ borderRadius: 8, width: '100%' }}
+                      style={{ borderRadius: 6, width: '100%' }}
                       preview={{ mask: '查看大图' }}
                     />
                     <Button
@@ -389,7 +388,7 @@ function WorkshopPage() {
                       href={img.url}
                       target="_blank"
                       download
-                      style={{ marginTop: 4, width: '100%' }}
+                      style={{ marginTop: 2, width: '100%' }}
                     >
                       下载
                     </Button>
@@ -400,9 +399,9 @@ function WorkshopPage() {
           )}
 
           {runStore.status === 'idle' && images.length === 0 && (
-            <Card style={{ borderRadius: 8, height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div style={{ textAlign: 'center', color: '#86868b' }}>
-                <PlayCircleOutlined style={{ fontSize: 48, marginBottom: 12 }} />
+            <Card style={{ borderRadius: 12, height: 240, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ textAlign: 'center', color: '#d2d2d7' }}>
+                <PlayCircleOutlined style={{ fontSize: 32, marginBottom: 12 }} />
                 <div>配置参数后点击"运行"开始生成</div>
               </div>
             </Card>

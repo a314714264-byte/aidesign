@@ -155,7 +155,7 @@ function VideoGeneratePage() {
   };
 
   const renderParamField = (key: string, param: ModelParamConfig) => {
-    const labelStyle = { fontWeight: 600 as const, fontSize: 14, letterSpacing: '-0.224px' as const };
+    const labelStyle = { fontWeight: 600 as const, fontSize: 12, letterSpacing: '-0.1px' as const };
 
     if (param.type === 'select' && param.options) {
       return (
@@ -243,7 +243,7 @@ function VideoGeneratePage() {
 
   return (
     <div className="page-container">
-      <div style={{ marginBottom: 32 }}>
+      <div style={{ marginBottom: 20 }}>
         <h1 className="section-title">视频生成</h1>
         <p className="section-subtitle">输入文字描述或上传图片，AI 为你创造动态视频</p>
       </div>
@@ -252,11 +252,11 @@ function VideoGeneratePage() {
         <Col xs={24} lg={10}>
           <Card
             style={{
-              borderRadius: 18,
+              borderRadius: 12,
               border: '1px solid #e0e0e0',
               boxShadow: 'none',
             }}
-            styles={{ body: { padding: 24 } }}
+            styles={{ body: { padding: 20 } }}
           >
             <Form
               form={form}
@@ -266,7 +266,7 @@ function VideoGeneratePage() {
               <Form.Item
                 name="model_id"
                 label={
-                  <span style={{ fontWeight: 600, fontSize: 17, letterSpacing: '-0.374px' }}>
+                  <span style={{ fontWeight: 600, fontSize: 13, letterSpacing: '-0.1px' }}>
                     模型
                   </span>
                 }
@@ -285,7 +285,7 @@ function VideoGeneratePage() {
               </Form.Item>
 
               {currentModel?.description && (
-                <p style={{ color: '#7a7a7a', fontSize: 13, marginTop: -8, marginBottom: 16 }}>
+                <p style={{ color: '#7a7a7a', fontSize: 12, marginTop: -8, marginBottom: 16 }}>
                   {currentModel.description}
                 </p>
               )}
@@ -293,7 +293,7 @@ function VideoGeneratePage() {
               <Form.Item
                 name="prompt"
                 label={
-                  <span style={{ fontWeight: 600, fontSize: 17, letterSpacing: '-0.374px' }}>
+                  <span style={{ fontWeight: 600, fontSize: 13, letterSpacing: '-0.1px' }}>
                     提示词
                   </span>
                 }
@@ -304,14 +304,14 @@ function VideoGeneratePage() {
                   placeholder="描述你想要生成的视频..."
                   maxLength={modelDetail?.config?.max_prompt_length || 5000}
                   showCount
-                  style={{ borderRadius: 11 }}
+                  style={{ borderRadius: 8 }}
                 />
               </Form.Item>
 
               {/* 参考图上传 */}
               {modelDetail?.config?.supported_modes?.includes('img2video') && (
                 <div style={{ marginBottom: 16 }}>
-                  <p style={{ fontWeight: 600, fontSize: 14, letterSpacing: '-0.224px', marginBottom: 8 }}>
+                  <p style={{ fontWeight: 600, fontSize: 12, letterSpacing: '-0.1px', marginBottom: 8 }}>
                     参考图
                   </p>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-start' }}>
@@ -319,14 +319,14 @@ function VideoGeneratePage() {
                       <div
                         key={`img-${idx}`}
                         style={{
-                          position: 'relative', width: 80, height: 80,
+                          position: 'relative', width: 64, height: 64,
                           borderRadius: 8, overflow: 'hidden', border: '1px solid #e0e0e0',
                         }}
                       >
                         <Image
                           src={url}
                           alt={`参考图${idx + 1}`}
-                          style={{ width: 80, height: 80, objectFit: 'cover' }}
+                          style={{ width: 64, height: 64, objectFit: 'cover' }}
                           preview={{ mask: '查看' }}
                         />
                         <Button
@@ -360,7 +360,7 @@ function VideoGeneratePage() {
                       >
                         <div
                           style={{
-                            width: 80, height: 80, border: '1px dashed #d9d9d9', borderRadius: 8,
+                            width: 64, height: 64, border: '1px dashed #d9d9d9', borderRadius: 8,
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             cursor: uploadingImage ? 'wait' : 'pointer',
                             color: '#999', background: '#fafafa',
@@ -371,7 +371,7 @@ function VideoGeneratePage() {
                       </Upload>
                     )}
                   </div>
-                  <p style={{ color: '#999', fontSize: 12, marginTop: 4 }}>
+                  <p style={{ color: '#999', fontSize: 11, marginTop: 4 }}>
                     上传参考图进行图生视频，最多 {modelDetail?.config?.max_images || 9} 张
                   </p>
                 </div>
@@ -380,7 +380,7 @@ function VideoGeneratePage() {
               {/* 参考视频上传 */}
               {modelDetail?.config?.supported_modes?.includes('video2video') && (
                 <div style={{ marginBottom: 16 }}>
-                  <p style={{ fontWeight: 600, fontSize: 14, letterSpacing: '-0.224px', marginBottom: 8 }}>
+                  <p style={{ fontWeight: 600, fontSize: 12, letterSpacing: '-0.1px', marginBottom: 8 }}>
                     参考视频
                   </p>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-start' }}>
@@ -388,7 +388,7 @@ function VideoGeneratePage() {
                       <div
                         key={`vid-${idx}`}
                         style={{
-                          position: 'relative', width: 120, height: 68, borderRadius: 8,
+                          position: 'relative', width: 96, height: 54, borderRadius: 8,
                           overflow: 'hidden', border: '1px solid #e0e0e0',
                           background: '#f5f5f5', display: 'flex', alignItems: 'center', justifyContent: 'center',
                         }}
@@ -425,7 +425,7 @@ function VideoGeneratePage() {
                       >
                         <div
                           style={{
-                            width: 120, height: 68, border: '1px dashed #d9d9d9', borderRadius: 8,
+                            width: 96, height: 54, border: '1px dashed #d9d9d9', borderRadius: 8,
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             cursor: uploadingVideo ? 'wait' : 'pointer',
                             color: '#999', background: '#fafafa',
@@ -436,7 +436,7 @@ function VideoGeneratePage() {
                       </Upload>
                     )}
                   </div>
-                  <p style={{ color: '#999', fontSize: 12, marginTop: 4 }}>
+                  <p style={{ color: '#999', fontSize: 11, marginTop: 4 }}>
                     上传参考视频进行视频转视频，最多 {modelDetail?.config?.max_videos || 3} 个
                   </p>
                 </div>
@@ -445,7 +445,7 @@ function VideoGeneratePage() {
               {/* 参考音频 URL 输入 */}
               {modelDetail?.config?.supported_modes?.includes('img2video') && (
                 <div style={{ marginBottom: 16 }}>
-                  <p style={{ fontWeight: 600, fontSize: 14, letterSpacing: '-0.224px', marginBottom: 8 }}>
+                  <p style={{ fontWeight: 600, fontSize: 12, letterSpacing: '-0.1px', marginBottom: 8 }}>
                     参考音频（可选）
                   </p>
                   {audioUrls.map((url, idx) => (
@@ -458,7 +458,7 @@ function VideoGeneratePage() {
                           setAudioUrls(newUrls);
                         }}
                         placeholder="输入音频文件 URL"
-                        style={{ borderRadius: 8 }}
+                        style={{ borderRadius: 6 }}
                       />
                       <Button
                         danger
@@ -472,7 +472,7 @@ function VideoGeneratePage() {
                     icon={<PlusOutlined />}
                     size="small"
                     onClick={() => setAudioUrls(prev => [...prev, ''])}
-                    style={{ borderRadius: 8 }}
+                    style={{ borderRadius: 6 }}
                   >
                     添加音频 URL
                   </Button>
@@ -491,10 +491,10 @@ function VideoGeneratePage() {
                   icon={<ThunderboltOutlined />}
                   block
                   style={{
-                    height: 48,
+                    height: 38,
                     fontWeight: 400,
-                    fontSize: 17,
-                    letterSpacing: '-0.374px',
+                    fontSize: 13,
+                    letterSpacing: '-0.1px',
                   }}
                 >
                   生成视频
@@ -502,7 +502,7 @@ function VideoGeneratePage() {
               </Form.Item>
 
               {user && (
-                <p style={{ textAlign: 'center', color: '#7a7a7a', fontSize: 14, letterSpacing: '-0.224px' }}>
+                <p style={{ textAlign: 'center', color: '#7a7a7a', fontSize: 12, letterSpacing: '-0.1px' }}>
                   当前积分：<span style={{ color: '#0066cc', fontWeight: 600 }}>{user.credits}</span>
                 </p>
               )}
@@ -515,10 +515,10 @@ function VideoGeneratePage() {
             <h2
               style={{
                 fontFamily: `'Inter', 'SF Pro Display', system-ui, -apple-system, BlinkMacSystemFont, 'Noto Sans SC', sans-serif`,
-                fontSize: 21,
+                fontSize: 16,
                 fontWeight: 600,
                 lineHeight: 1.19,
-                letterSpacing: '0.231px',
+                letterSpacing: '0',
                 color: '#1d1d1f',
               }}
             >
@@ -531,13 +531,13 @@ function VideoGeneratePage() {
               style={{
                 background: '#ffffff',
                 border: '1px solid #e0e0e0',
-                borderRadius: 18,
-                padding: '80px 24px',
+                borderRadius: 12,
+                padding: '48px 20px',
                 textAlign: 'center',
               }}
             >
-              <VideoCameraOutlined style={{ fontSize: 48, color: '#d2d2d7', marginBottom: 16 }} />
-              <p style={{ color: '#7a7a7a', fontSize: 17, letterSpacing: '-0.374px' }}>
+              <VideoCameraOutlined style={{ fontSize: 32, color: '#d2d2d7', marginBottom: 16 }} />
+              <p style={{ color: '#7a7a7a', fontSize: 13, letterSpacing: '-0.1px' }}>
                 还没有生成任务，开始创作吧
               </p>
             </div>

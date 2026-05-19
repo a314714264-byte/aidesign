@@ -166,7 +166,7 @@ function ImageGeneratePage() {
   };
 
   const renderParamField = (key: string, param: ModelParamConfig) => {
-    const labelStyle = { fontWeight: 600 as const, fontSize: 14, letterSpacing: '-0.224px' as const };
+    const labelStyle = { fontWeight: 600 as const, fontSize: 12, letterSpacing: '-0.1px' as const };
 
     if (param.type === 'select' && param.options) {
       return (
@@ -254,7 +254,7 @@ function ImageGeneratePage() {
 
   return (
     <div className="page-container">
-      <div style={{ marginBottom: 32 }}>
+      <div style={{ marginBottom: 20 }}>
         <h1 className="section-title">图片生成</h1>
         <p className="section-subtitle">输入文字描述，AI 为你创造精美图片</p>
       </div>
@@ -263,11 +263,11 @@ function ImageGeneratePage() {
         <Col xs={24} lg={10}>
           <Card
             style={{
-              borderRadius: 18,
+              borderRadius: 12,
               border: '1px solid #e0e0e0',
               boxShadow: 'none',
             }}
-            styles={{ body: { padding: 24 } }}
+            styles={{ body: { padding: 20 } }}
           >
             <Form
               form={form}
@@ -277,7 +277,7 @@ function ImageGeneratePage() {
               <Form.Item
                 name="model_id"
                 label={
-                  <span style={{ fontWeight: 600, fontSize: 17, letterSpacing: '-0.374px' }}>
+                  <span style={{ fontWeight: 600, fontSize: 13, letterSpacing: '-0.1px' }}>
                     模型
                   </span>
                 }
@@ -296,7 +296,7 @@ function ImageGeneratePage() {
               </Form.Item>
 
               {currentModel?.description && (
-                <p style={{ color: '#7a7a7a', fontSize: 13, marginTop: -8, marginBottom: 16 }}>
+                <p style={{ color: '#7a7a7a', fontSize: 12, marginTop: -8, marginBottom: 16 }}>
                   {currentModel.description}
                 </p>
               )}
@@ -304,7 +304,7 @@ function ImageGeneratePage() {
               <Form.Item
                 name="prompt"
                 label={
-                  <span style={{ fontWeight: 600, fontSize: 17, letterSpacing: '-0.374px' }}>
+                  <span style={{ fontWeight: 600, fontSize: 13, letterSpacing: '-0.1px' }}>
                     提示词
                   </span>
                 }
@@ -315,13 +315,13 @@ function ImageGeneratePage() {
                   placeholder="描述你想要生成的图片..."
                   maxLength={modelDetail?.config?.max_prompt_length || 6000}
                   showCount
-                  style={{ borderRadius: 11 }}
+                  style={{ borderRadius: 8 }}
                 />
               </Form.Item>
 
               {suggestions.length > 0 && (
                 <div style={{ marginBottom: 16 }}>
-                  <p style={{ fontSize: 14, color: '#7a7a7a', marginBottom: 8, letterSpacing: '-0.224px' }}>
+                  <p style={{ fontSize: 12, color: '#7a7a7a', marginBottom: 8, letterSpacing: '-0.1px' }}>
                     推荐提示词
                   </p>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -332,9 +332,9 @@ function ImageGeneratePage() {
                           cursor: 'pointer',
                           borderRadius: 9999,
                           margin: 0,
-                          padding: '2px 10px',
-                          fontSize: 13,
-                          letterSpacing: '-0.12px',
+                          padding: '1px 8px',
+                          fontSize: 11,
+                          letterSpacing: '-0.1px',
                         }}
                         onClick={() => handleSuggestionClick(s)}
                       >
@@ -349,7 +349,7 @@ function ImageGeneratePage() {
                 <Form.Item
                   name="negative_prompt"
                   label={
-                    <span style={{ fontWeight: 600, fontSize: 17, letterSpacing: '-0.374px' }}>
+                    <span style={{ fontWeight: 600, fontSize: 13, letterSpacing: '-0.1px' }}>
                       反向提示词
                     </span>
                   }
@@ -359,7 +359,7 @@ function ImageGeneratePage() {
                     placeholder="描述你不想出现的内容..."
                     maxLength={modelDetail.config.max_negative_prompt_length}
                     showCount
-                    style={{ borderRadius: 11 }}
+                    style={{ borderRadius: 8 }}
                   />
                 </Form.Item>
               )}
@@ -367,7 +367,7 @@ function ImageGeneratePage() {
               {/* 参考图上传（模型支持 img2img 时显示） */}
               {modelDetail?.config?.supported_modes?.includes('img2img') && (
                 <div style={{ marginBottom: 16 }}>
-                  <p style={{ fontWeight: 600, fontSize: 14, letterSpacing: '-0.224px', marginBottom: 8 }}>
+                  <p style={{ fontWeight: 600, fontSize: 12, letterSpacing: '-0.1px', marginBottom: 8 }}>
                     参考图
                   </p>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-start' }}>
@@ -375,14 +375,14 @@ function ImageGeneratePage() {
                       <div
                         key={idx}
                         style={{
-                          position: 'relative', width: 80, height: 80,
+                          position: 'relative', width: 64, height: 64,
                           borderRadius: 8, overflow: 'hidden', border: '1px solid #e0e0e0',
                         }}
                       >
                         <Image
                           src={url.startsWith('/') ? url : url}
                           alt={`参考图${idx + 1}`}
-                          style={{ width: 80, height: 80, objectFit: 'cover' }}
+                          style={{ width: 64, height: 64, objectFit: 'cover' }}
                           preview={{ mask: '查看' }}
                         />
                         <Button
@@ -416,7 +416,7 @@ function ImageGeneratePage() {
                       >
                         <div
                           style={{
-                            width: 80, height: 80, border: '1px dashed #d9d9d9', borderRadius: 8,
+                            width: 64, height: 64, border: '1px dashed #d9d9d9', borderRadius: 8,
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             cursor: uploadingImage ? 'wait' : 'pointer',
                             color: '#999', background: '#fafafa',
@@ -427,7 +427,7 @@ function ImageGeneratePage() {
                       </Upload>
                     )}
                   </div>
-                  <p style={{ color: '#999', fontSize: 12, marginTop: 4 }}>
+                  <p style={{ color: '#999', fontSize: 11, marginTop: 4 }}>
                     上传参考图进行图生图，最多 {modelDetail?.config?.max_images || 4} 张
                   </p>
                 </div>
@@ -445,10 +445,10 @@ function ImageGeneratePage() {
                   icon={<ThunderboltOutlined />}
                   block
                   style={{
-                    height: 48,
+                    height: 38,
                     fontWeight: 400,
-                    fontSize: 17,
-                    letterSpacing: '-0.374px',
+                    fontSize: 13,
+                    letterSpacing: '-0.1px',
                   }}
                 >
                   生成图片
@@ -456,7 +456,7 @@ function ImageGeneratePage() {
               </Form.Item>
 
               {user && (
-                <p style={{ textAlign: 'center', color: '#7a7a7a', fontSize: 14, letterSpacing: '-0.224px' }}>
+                <p style={{ textAlign: 'center', color: '#7a7a7a', fontSize: 12, letterSpacing: '-0.1px' }}>
                   当前积分：<span style={{ color: '#0066cc', fontWeight: 600 }}>{user.credits}</span>
                 </p>
               )}
@@ -469,10 +469,10 @@ function ImageGeneratePage() {
             <h2
               style={{
                 fontFamily: `'Inter', 'SF Pro Display', system-ui, -apple-system, BlinkMacSystemFont, 'Noto Sans SC', sans-serif`,
-                fontSize: 21,
+                fontSize: 16,
                 fontWeight: 600,
                 lineHeight: 1.19,
-                letterSpacing: '0.231px',
+                letterSpacing: '0',
                 color: '#1d1d1f',
               }}
             >
@@ -485,13 +485,13 @@ function ImageGeneratePage() {
               style={{
                 background: '#ffffff',
                 border: '1px solid #e0e0e0',
-                borderRadius: 18,
-                padding: '80px 24px',
+                borderRadius: 12,
+                padding: '48px 20px',
                 textAlign: 'center',
               }}
             >
-              <PictureOutlined style={{ fontSize: 48, color: '#d2d2d7', marginBottom: 16 }} />
-              <p style={{ color: '#7a7a7a', fontSize: 17, letterSpacing: '-0.374px' }}>
+              <PictureOutlined style={{ fontSize: 32, color: '#d2d2d7', marginBottom: 16 }} />
+              <p style={{ color: '#7a7a7a', fontSize: 13, letterSpacing: '-0.1px' }}>
                 还没有生成任务，开始创作吧
               </p>
             </div>

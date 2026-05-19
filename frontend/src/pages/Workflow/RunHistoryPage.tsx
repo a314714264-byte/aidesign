@@ -42,7 +42,7 @@ function RunHistoryPage() {
     const images = run.result_data?.images || [];
     Modal.info({
       title: `${run.template_name || '工作流'} - 运行详情`,
-      width: 640,
+      width: 560,
       content: (
         <div>
           <p><Text strong>状态：</Text>{statusMap[run.status]?.text || run.status}</p>
@@ -59,9 +59,9 @@ function RunHistoryPage() {
                     key={idx}
                     src={img.url}
                     alt={img.filename}
-                    width={120}
-                    height={120}
-                    style={{ borderRadius: 8, objectFit: 'cover' }}
+                    width={96}
+                    height={96}
+                    style={{ borderRadius: 6, objectFit: 'cover' }}
                   />
                 ))}
               </div>
@@ -106,9 +106,9 @@ function RunHistoryPage() {
             <Image
               src={images[0].url}
               alt="result"
-              width={48}
-              height={48}
-              style={{ borderRadius: 6, objectFit: 'cover' }}
+              width={40}
+              height={40}
+              style={{ borderRadius: 4, objectFit: 'cover' }}
               preview={{ mask: <EyeOutlined /> }}
             />
           );
@@ -139,9 +139,9 @@ function RunHistoryPage() {
   ];
 
   return (
-    <div style={{ padding: 24 }}>
-      <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 8 }}>运行历史</h2>
-      <p style={{ color: '#86868b', marginBottom: 24 }}>查看工作流运行记录和生成结果</p>
+    <div style={{ padding: 20 }}>
+      <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 4 }}>运行历史</h2>
+      <p style={{ color: '#86868b', marginBottom: 16 }}>查看工作流运行记录和生成结果</p>
       <Table
         columns={columns}
         dataSource={runs}

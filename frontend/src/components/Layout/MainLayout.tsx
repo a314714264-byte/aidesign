@@ -174,6 +174,7 @@ function MainLayout() {
         border: 'none',
         background: 'transparent',
         fontFamily: `'Inter', 'SF Pro Text', system-ui, -apple-system, BlinkMacSystemFont, 'Noto Sans SC', sans-serif`,
+        fontSize: 13,
       }}
     />
   );
@@ -183,48 +184,48 @@ function MainLayout() {
       <Header
         style={{
           background: '#000000',
-          padding: isMobile ? '0 12px' : '0 24px',
+          padding: isMobile ? '0 12px' : '0 20px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           position: 'sticky',
           top: 0,
           zIndex: 100,
-          height: 44,
+          height: 40,
           borderBottom: 'none',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 6 : 12 }}>
           {isMobile && (
             <Button
               type="text"
               icon={<MenuOutlined />}
               onClick={() => setDrawerOpen(true)}
-              style={{ fontSize: 16, padding: '4px 8px', color: '#ffffff' }}
+              style={{ fontSize: 14, padding: '2px 6px', color: '#ffffff' }}
             />
           )}
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 8,
+              gap: 6,
               cursor: 'pointer',
             }}
             onClick={() => navigate('/workspace/image')}
           >
             <div
               style={{
-                width: 24,
-                height: 24,
-                borderRadius: 6,
+                width: 20,
+                height: 20,
+                borderRadius: 4,
                 background: '#0066cc',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#ffffff',
                 fontWeight: 600,
-                fontSize: 11,
-                letterSpacing: '-0.12px',
+                fontSize: 9,
+                letterSpacing: '-0.1px',
               }}
             >
               AI
@@ -232,11 +233,11 @@ function MainLayout() {
             {!isMobile && (
               <span
                 style={{
-                  fontSize: 12,
-                  fontWeight: 400,
+                  fontSize: 11,
+                  fontWeight: 500,
                   color: '#ffffff',
                   whiteSpace: 'nowrap',
-                  letterSpacing: '-0.12px',
+                  letterSpacing: '-0.1px',
                   fontFamily: `'Inter', 'SF Pro Text', system-ui, -apple-system, BlinkMacSystemFont, 'Noto Sans SC', sans-serif`,
                 }}
               >
@@ -246,28 +247,28 @@ function MainLayout() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 6 : 12 }}>
           {isAuthenticated && user ? (
             <Dropdown menu={{ items: userMenuItems }} placement="bottomRight">
               <Space style={{ cursor: 'pointer' }}>
                 <Tag
                   style={{
                     margin: 0,
-                    fontSize: 11,
-                    fontWeight: 400,
-                    padding: '1px 8px',
+                    fontSize: 10,
+                    fontWeight: 500,
+                    padding: '0 6px',
                     borderRadius: 9999,
                     background: 'rgba(210, 210, 215, 0.64)',
                     color: '#ffffff',
                     border: 'none',
-                    letterSpacing: '-0.12px',
+                    letterSpacing: '-0.1px',
                   }}
                 >
-                  <CreditCardOutlined style={{ marginRight: 3 }} />
+                  <CreditCardOutlined style={{ marginRight: 2 }} />
                   {user.credits}
                 </Tag>
                 <Avatar
-                  size={isMobile ? 26 : 28}
+                  size={isMobile ? 22 : 24}
                   src={user.avatar_url}
                   icon={!user.avatar_url && <UserOutlined />}
                   style={{
@@ -276,25 +277,25 @@ function MainLayout() {
                   }}
                 />
                 {!isMobile && (
-                  <span style={{ color: '#ffffff', fontWeight: 400, fontSize: 12, letterSpacing: '-0.12px' }}>
+                  <span style={{ color: '#ffffff', fontWeight: 500, fontSize: 11, letterSpacing: '-0.1px' }}>
                     {user.username}
                   </span>
                 )}
               </Space>
             </Dropdown>
           ) : (
-            <Space size={isMobile ? 4 : 8}>
+            <Space size={isMobile ? 4 : 6}>
               <Button
                 type="text"
                 size="small"
                 onClick={() => navigate('/')}
-                style={{ color: '#ffffff', fontSize: 12, fontWeight: 400 }}
+                style={{ color: '#ffffff', fontSize: 11, fontWeight: 500 }}
               >
                 登录
               </Button>
               <button
                 className="apple-btn-primary"
-                style={{ padding: '6px 16px', fontSize: 12 }}
+                style={{ padding: '4px 12px', fontSize: 11 }}
                 onClick={() => navigate('/register')}
               >
                 注册
@@ -307,22 +308,22 @@ function MainLayout() {
       <Layout>
         {!isMobile && (
           <Sider
-            width={220}
-            collapsedWidth={60}
+            width={200}
+            collapsedWidth={52}
             collapsible
             collapsed={collapsed}
             onCollapse={setCollapsed}
             style={{
               background: '#272729',
               overflow: 'auto',
-              height: 'calc(100vh - 44px)',
+              height: 'calc(100vh - 40px)',
               position: 'sticky',
-              top: 44,
+              top: 40,
               borderRight: 'none',
             }}
             theme="dark"
           >
-            <div style={{ padding: '16px 8px' }}>{sidebarContent}</div>
+            <div style={{ padding: '12px 6px' }}>{sidebarContent}</div>
           </Sider>
         )}
 
@@ -336,10 +337,10 @@ function MainLayout() {
               body: { padding: 0 },
               header: { display: 'none' },
             }}
-            width={260}
+            width={240}
             style={{ background: '#272729' }}
           >
-            <div style={{ padding: '16px 8px', background: '#272729', minHeight: '100%' }}>
+            <div style={{ padding: '12px 6px', background: '#272729', minHeight: '100%' }}>
               {sidebarContent}
             </div>
           </Drawer>
@@ -348,7 +349,7 @@ function MainLayout() {
         <Content
           style={{
             background: '#f5f5f7',
-            minHeight: isMobile ? 'calc(100vh - 44px)' : 'calc(100vh - 44px)',
+            minHeight: isMobile ? 'calc(100vh - 40px)' : 'calc(100vh - 40px)',
             overflow: 'auto',
           }}
         >

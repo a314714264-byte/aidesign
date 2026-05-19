@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     COMFYUI_URL: str = "http://127.0.0.1:8188"
     COMFYUI_WS_URL: str = "ws://127.0.0.1:8188"
     WORKFLOW_STORAGE_PATH: str = "./storage/results"
-    WORKFLOW_RESULT_BASE_URL: str = "/api/v1/workflow-files/results"
+    WORKFLOW_RESULT_BASE_URL: str = "/api/v1/workflow-runs/results"
 
     @property
     def is_sqlite(self) -> bool:

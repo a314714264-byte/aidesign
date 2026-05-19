@@ -114,11 +114,11 @@ function CreateAppPage() {
   ];
 
   return (
-    <div style={{ padding: 24, maxWidth: 900, margin: '0 auto' }}>
-      <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 8 }}>创建 AI 应用</h2>
-      <p style={{ color: '#86868b', marginBottom: 24 }}>从 ComfyUI 工作流 JSON 创建可交互的 AI 应用</p>
+    <div style={{ padding: 20, maxWidth: 900, margin: '0 auto' }}>
+      <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 4 }}>创建 AI 应用</h2>
+      <p style={{ color: '#86868b', marginBottom: 16 }}>从 ComfyUI 工作流 JSON 创建可交互的 AI 应用</p>
 
-      <Steps current={currentStep} items={steps} style={{ marginBottom: 32 }} />
+      <Steps current={currentStep} items={steps} style={{ marginBottom: 24 }} />
 
       {currentStep === 0 && (
         <Card style={{ borderRadius: 12 }}>

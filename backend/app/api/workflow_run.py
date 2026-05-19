@@ -1,8 +1,10 @@
 import json
 import asyncio
+import os
 import re
 import math
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from sse_starlette.sse import EventSourceResponse
@@ -14,6 +16,7 @@ from app.models import WorkflowRun, WorkflowTemplate
 from app.services.comfyui_client import comfyui_client
 from app.services.workflow_runner import workflow_runner
 from app.services.workflow_credit_service import workflow_credit_service
+from app.config import settings
 import logging
 
 logger = logging.getLogger(__name__)
@@ -207,3 +210,38 @@ async def stream_run_progress(
                 yield {"event": "message", "data": json.dumps({"type": "execution_error", "data": {"message": str(e)}})}
 
     return EventSourceResponse(event_generator())
+
+
+@router.get("/results/{filename}")
+async def serve_workflow_result(
+    filename: str,
+    current_user: dict = Depends(get_current_user),
+):
+    if ".." in filename or "/" in filename or "\\" in filename or "\0" in filename:
+        raise HTTPException(status_code=400, detail="非法文件名")
+
+    result_dir = os.path.realpath(os.path.join(settings.WORKFLOW_STORAGE_PATH, "results"))
+    filepath = os.path.realpath(os.path.join(result_dir, filename))
+
+    if not filepath.startswith(result_dir + os.sep) and filepath != result_dir:
+        raise HTTPException(status_code=403, detail="禁止访问")
+
+    if not os.path.exists(filepath):
+        raise HTTPException(status_code=404, detail="文件不存在")
+
+    ext = os.path.splitext(filename)[1].lower()
+    media_types = {
+        ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+        ".webp": "image/webp", ".gif": "image/gif", ".mp4": "video/mp4",
+        ".webm": "video/webm",
+    }
+    media_type = media_types.get(ext, "application/octet-stream")
+
+    return FileResponse(
+        filepath,
+        media_type=media_type,
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, max-age=3600",
+        },
+    )
