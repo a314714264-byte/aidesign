@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, delete as sa_delete
+from sqlalchemy import select, func, delete as sa_delete, case
 from sqlalchemy.orm.attributes import flag_modified
 from app.database import get_db, async_session
 from app.utils.datetime_utils import to_utc_iso
@@ -16,7 +16,7 @@ from app.schemas import (
     GenerationResponse, TaskStatusResponse, MessageResponse
 )
 from app.utils.auth import get_current_user
-from app.models import AIModel, Generation, GenerationStatus
+from app.models import AIModel, Generation, GenerationStatus, User
 from app.services.generate_service import GenerateService
 from app.services.credit_service import CreditService
 from app.services.ai_provider.factory import AIProviderFactory
@@ -29,6 +29,9 @@ proxy_router = APIRouter(prefix="/api/v1/proxy", tags=["代理"])
 
 # 后台任务引用集合，防止被 GC 回收导致静默取消
 _background_tasks: set = set()
+
+MAX_GLOBAL_CONCURRENT = 50
+_global_semaphore = asyncio.Semaphore(MAX_GLOBAL_CONCURRENT)
 
 
 def _register_background_task(task):
@@ -79,51 +82,71 @@ async def _background_process_image(generation_id: str, model_id: str, params: d
             generation = result.scalar_one_or_none()
             if not generation:
                 return
-            # 已被用户删除取消的，不再处理和退款
             if generation.status == GenerationStatus.cancelled:
                 return
 
-            stmt_m = select(AIModel).where(AIModel.id == model_id)
-            result_m = await db.execute(stmt_m)
-            model = result_m.scalar_one_or_none()
-            if not model:
-                generation.status = GenerationStatus.failed
-                generation.error_message = "模型不存在"
-                await db.commit()
-                return
-
-            gen_service = GenerateService(db)
-            ai_result = await gen_service.generate_image(generation, model)
-
-            generation.status = GenerationStatus.completed
-            original_urls = ai_result.get("images", [])
-            local_urls = []
-            for url in original_urls:
-                local_url = await download_to_local(url, "image")
-                local_urls.append(local_url or url)
-            generation.result_urls = local_urls
-            flag_modified(generation, "result_urls")
-            if local_urls:
-                generation.result_url = local_urls[0]
-            generation.completed_at = datetime.datetime.now(datetime.timezone.utc)
+            generation.status = GenerationStatus.queued
             await db.commit()
+        except Exception:
+            return
 
-        except Exception as e:
+    async with _global_semaphore:
+        async with async_session() as db:
             try:
                 stmt = select(Generation).where(Generation.id == generation_id)
                 result = await db.execute(stmt)
                 generation = result.scalar_one_or_none()
-                if generation and generation.status not in (GenerationStatus.cancelled, GenerationStatus.completed):
+                if not generation:
+                    return
+                if generation.status == GenerationStatus.cancelled:
+                    return
+
+                generation.status = GenerationStatus.processing
+                await db.commit()
+
+                stmt_m = select(AIModel).where(AIModel.id == model_id)
+                result_m = await db.execute(stmt_m)
+                model = result_m.scalar_one_or_none()
+                if not model:
                     generation.status = GenerationStatus.failed
-                    generation.error_message = str(e)[:500] or "生成失败"
-                    await CreditService.refund_credits(
-                        db, generation.user_id, generation.cost_credits,
-                        generation.id, "图片生成失败退款"
-                    )
+                    generation.error_message = "模型不存在"
                     await db.commit()
-            except Exception as refund_err:
-                import logging
-                logging.getLogger(__name__).exception(f"图片生成失败退款异常 generation_id={generation_id}: {refund_err}")
+                    return
+
+                gen_service = GenerateService(db)
+                ai_result = await gen_service.generate_image(generation, model)
+
+                generation.status = GenerationStatus.completed
+                original_urls = ai_result.get("images", [])
+                local_urls = []
+                for url in original_urls:
+                    local_url = await download_to_local(url, "image")
+                    local_urls.append(local_url or url)
+                generation.result_urls = local_urls
+                flag_modified(generation, "result_urls")
+                if local_urls:
+                    generation.result_url = local_urls[0]
+                generation.completed_at = datetime.datetime.now(datetime.timezone.utc)
+                await db.commit()
+
+            except Exception as e:
+                try:
+                    stmt = select(Generation).where(Generation.id == generation_id)
+                    result = await db.execute(stmt)
+                    generation = result.scalar_one_or_none()
+                    if generation and generation.status not in (GenerationStatus.cancelled, GenerationStatus.completed):
+                        generation.status = GenerationStatus.failed
+                        err_type = type(e).__name__
+                        err_msg = str(e) or "生成失败"
+                        generation.error_message = f"[{err_type}] {err_msg}"[:2000]
+                        await CreditService.refund_credits(
+                            db, generation.user_id, generation.cost_credits,
+                            generation.id, "图片生成失败退款"
+                        )
+                        await db.commit()
+                except Exception as refund_err:
+                    import logging
+                    logging.getLogger(__name__).exception(f"图片生成失败退款异常 generation_id={generation_id}: {refund_err}")
 
 
 async def _background_process_video(generation_id: str, model_id: str, params: dict):
@@ -134,41 +157,61 @@ async def _background_process_video(generation_id: str, model_id: str, params: d
             generation = result.scalar_one_or_none()
             if not generation:
                 return
-            # 已被用户删除取消的，不再处理
             if generation.status == GenerationStatus.cancelled:
                 return
 
-            stmt_m = select(AIModel).where(AIModel.id == model_id)
-            result_m = await db.execute(stmt_m)
-            model = result_m.scalar_one_or_none()
-            if not model:
-                generation.status = GenerationStatus.failed
-                generation.error_message = "模型不存在"
-                await db.commit()
-                return
-
-            gen_service = GenerateService(db)
-            task_id = await gen_service.submit_video_generation(generation_id)
-            generation.task_id = task_id
-            generation.status = GenerationStatus.processing
+            generation.status = GenerationStatus.queued
             await db.commit()
+        except Exception:
+            return
 
-        except Exception as e:
+    async with _global_semaphore:
+        async with async_session() as db:
             try:
                 stmt = select(Generation).where(Generation.id == generation_id)
                 result = await db.execute(stmt)
                 generation = result.scalar_one_or_none()
-                if generation and generation.status not in (GenerationStatus.cancelled, GenerationStatus.completed):
+                if not generation:
+                    return
+                if generation.status == GenerationStatus.cancelled:
+                    return
+
+                generation.status = GenerationStatus.pending
+                await db.commit()
+
+                stmt_m = select(AIModel).where(AIModel.id == model_id)
+                result_m = await db.execute(stmt_m)
+                model = result_m.scalar_one_or_none()
+                if not model:
                     generation.status = GenerationStatus.failed
-                    generation.error_message = str(e)[:500] or "任务提交失败"
-                    await CreditService.refund_credits(
-                        db, generation.user_id, generation.cost_credits,
-                        generation.id, "视频生成失败退款"
-                    )
+                    generation.error_message = "模型不存在"
                     await db.commit()
-            except Exception as refund_err:
-                import logging
-                logging.getLogger(__name__).exception(f"视频生成失败退款异常 generation_id={generation_id}: {refund_err}")
+                    return
+
+                gen_service = GenerateService(db)
+                task_id = await gen_service.submit_video_generation(generation_id)
+                generation.task_id = task_id
+                generation.status = GenerationStatus.processing
+                await db.commit()
+
+            except Exception as e:
+                try:
+                    stmt = select(Generation).where(Generation.id == generation_id)
+                    result = await db.execute(stmt)
+                    generation = result.scalar_one_or_none()
+                    if generation and generation.status not in (GenerationStatus.cancelled, GenerationStatus.completed):
+                        generation.status = GenerationStatus.failed
+                        err_type = type(e).__name__
+                        err_msg = str(e) or "任务提交失败"
+                        generation.error_message = f"[{err_type}] {err_msg}"[:2000]
+                        await CreditService.refund_credits(
+                            db, generation.user_id, generation.cost_credits,
+                            generation.id, "视频生成失败退款"
+                        )
+                        await db.commit()
+                except Exception as refund_err:
+                    import logging
+                    logging.getLogger(__name__).exception(f"视频生成失败退款异常 generation_id={generation_id}: {refund_err}")
 
 
 @proxy_router.get("/image")
@@ -260,6 +303,67 @@ async def get_model_params(model_id: str, db: AsyncSession = Depends(get_db)):
 gallery_router = APIRouter(prefix="/api/v1/gallery", tags=["作品"])
 
 
+@gallery_router.get("/featured")
+async def get_featured_gallery(
+    page: int = 1,
+    page_size: int = 20,
+    level: str = None,
+    db: AsyncSession = Depends(get_db),
+):
+    stmt = (
+        select(Generation, User.username)
+        .join(User, Generation.user_id == User.id)
+        .where(
+            Generation.status == "completed",
+            Generation.gallery_status.isnot(None),
+        )
+    )
+
+    if level and level in ("featured", "excellent", "good"):
+        stmt = stmt.where(Generation.gallery_status == level)
+
+    count_stmt = select(func.count()).select_from(stmt.subquery())
+    total = (await db.execute(count_stmt)).scalar() or 0
+
+    order_map = {"featured": 1, "excellent": 2, "good": 3}
+    stmt = stmt.order_by(
+        case(order_map, value=Generation.gallery_status, else_=4),
+        Generation.created_at.desc(),
+    )
+    stmt = stmt.offset((page - 1) * page_size).limit(page_size)
+
+    result = await db.execute(stmt)
+    rows = result.fetchall()
+
+    items = []
+    model_ids = set()
+    for g, username in rows:
+        model_ids.add(g.model_id)
+
+    model_name_map = {}
+    if model_ids:
+        m_result = await db.execute(select(AIModel.id, AIModel.name).where(AIModel.id.in_(model_ids)))
+        model_name_map = {row[0]: row[1] for row in m_result.fetchall()}
+
+    for g, username in rows:
+        urls = g.result_urls if g.result_urls else ([g.result_url] if g.result_url else [])
+        items.append({
+            "id": g.id,
+            "type": g.type,
+            "prompt": g.prompt,
+            "negative_prompt": g.negative_prompt,
+            "params": g.params,
+            "result_url": g.result_url,
+            "result_urls": urls,
+            "model_name": model_name_map.get(g.model_id, "未知模型"),
+            "username": username,
+            "gallery_status": g.gallery_status,
+            "created_at": to_utc_iso(g.created_at),
+        })
+
+    return {"items": items, "total": total}
+
+
 @gallery_router.get("/{generation_id}")
 async def get_creation_detail(
     generation_id: str,
@@ -309,7 +413,7 @@ async def generate_image(
 
     processing_count_stmt = select(func.count()).select_from(Generation).where(
         Generation.user_id == user_id,
-        Generation.status.in_([GenerationStatus.pending, GenerationStatus.processing]),
+        Generation.status.in_([GenerationStatus.pending, GenerationStatus.queued, GenerationStatus.processing]),
     )
     processing_count = (await db.execute(processing_count_stmt)).scalar_one()
     if processing_count >= 5:
@@ -334,7 +438,7 @@ async def generate_image(
     await db.flush()
     processing_count_stmt = select(func.count()).select_from(Generation).where(
         Generation.user_id == user_id,
-        Generation.status.in_([GenerationStatus.pending, GenerationStatus.processing]),
+        Generation.status.in_([GenerationStatus.pending, GenerationStatus.queued, GenerationStatus.processing]),
     )
     processing_count = (await db.execute(processing_count_stmt)).scalar_one()
     if processing_count > 5:
@@ -379,7 +483,7 @@ async def generate_video(
 
     processing_count_stmt = select(func.count()).select_from(Generation).where(
         Generation.user_id == user_id,
-        Generation.status.in_([GenerationStatus.pending, GenerationStatus.processing]),
+        Generation.status.in_([GenerationStatus.pending, GenerationStatus.queued, GenerationStatus.processing]),
     )
     processing_count = (await db.execute(processing_count_stmt)).scalar_one()
     if processing_count >= 5:
@@ -424,7 +528,7 @@ async def generate_video(
     await db.flush()
     processing_count_stmt = select(func.count()).select_from(Generation).where(
         Generation.user_id == user_id,
-        Generation.status.in_([GenerationStatus.pending, GenerationStatus.processing]),
+        Generation.status.in_([GenerationStatus.pending, GenerationStatus.queued, GenerationStatus.processing]),
     )
     processing_count = (await db.execute(processing_count_stmt)).scalar_one()
     if processing_count > 5:
@@ -457,7 +561,7 @@ async def get_task_status(
     if not generation:
         raise HTTPException(status_code=404, detail="任务不存在")
 
-    if generation.status in (GenerationStatus.pending, GenerationStatus.processing) and generation.task_id:
+    if generation.status in (GenerationStatus.pending, GenerationStatus.queued, GenerationStatus.processing) and generation.task_id:
         try:
             gen_service = GenerateService(db)
             model_stmt = select(AIModel).where(AIModel.id == generation.model_id)
@@ -559,7 +663,7 @@ async def delete_generation(
     if not generation:
         raise HTTPException(status_code=404, detail="记录不存在")
 
-    if generation.status in (GenerationStatus.pending, GenerationStatus.processing):
+    if generation.status in (GenerationStatus.pending, GenerationStatus.queued, GenerationStatus.processing):
         # 先标记为 cancelled，防止后台任务再次退款
         generation.status = GenerationStatus.cancelled
         if generation.cost_credits > 0:

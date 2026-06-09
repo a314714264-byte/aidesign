@@ -2,8 +2,8 @@
 import asyncio
 import httpx
 
-API_KEY = "sk-0Abr65646COV0qYTOdBGSgD6FVDRtCo49JzisULJ8kwTF9Df"
-BASE_URL = "https://ai.t8star.cn/volcv"
+API_KEY = "your-api-key-here"
+BASE_URL = "https://your-api-gateway.com"
 
 async def test_image_api():
     """测试图片生成 API"""
@@ -44,7 +44,7 @@ async def test_image_api_v2():
     endpoints = [
         f"{BASE_URL}/v1/images/generations",
         f"{BASE_URL}/api/v3/images/generations",
-        "https://ark.cn-beijing.volces.com/api/v3/images/generations",
+        "https://your-api-gateway.com/api/v3/images/generations",
     ]
 
     payload = {

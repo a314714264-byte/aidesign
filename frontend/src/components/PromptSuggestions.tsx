@@ -39,35 +39,37 @@ function PromptSuggestions({ type, onSelect }: PromptSuggestionsProps) {
 
   return (
     <div style={{ marginTop: 6 }}>
-      <Text type="secondary" style={{ fontSize: 12, marginRight: 6 }}>
-        <BulbOutlined style={{ marginRight: 3 }} />
+      <Text style={{ fontSize: 12, marginRight: 6, color: '#86868B', fontFamily: "-apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans SC', sans-serif" }}>
+        <BulbOutlined style={{ marginRight: 3, color: '#007AFF' }} />
         推荐提示词:
       </Text>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
         {suggestions.map((item) => (
           <Tag
             key={item.id}
             style={{
               cursor: 'pointer',
-              borderRadius: 6,
+              borderRadius: 20,
               margin: 0,
-              padding: '2px 8px',
+              padding: '2px 12px',
               fontSize: 12,
-              background: '#F3F4F6',
-              borderColor: '#E5E7EB',
-              color: '#374151',
-              transition: 'all 0.2s',
+              background: 'rgba(0, 122, 255, 0.06)',
+              borderColor: 'rgba(0, 122, 255, 0.15)',
+              color: '#1D1D1F',
+              transition: 'all 0.2s ease',
+              lineHeight: '22px',
+              fontFamily: "-apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans SC', sans-serif",
             }}
             onClick={() => onSelect(item.prompt)}
             onMouseEnter={(e) => {
-              e.currentTarget.style.background = '#EEF2FF';
-              e.currentTarget.style.borderColor = '#4F46E5';
-              e.currentTarget.style.color = '#4F46E5';
+              e.currentTarget.style.background = '#007AFF';
+              e.currentTarget.style.borderColor = '#007AFF';
+              e.currentTarget.style.color = '#fff';
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.background = '#F3F4F6';
-              e.currentTarget.style.borderColor = '#E5E7EB';
-              e.currentTarget.style.color = '#374151';
+              e.currentTarget.style.background = 'rgba(0, 122, 255, 0.06)';
+              e.currentTarget.style.borderColor = 'rgba(0, 122, 255, 0.15)';
+              e.currentTarget.style.color = '#1D1D1F';
             }}
           >
             {item.title}

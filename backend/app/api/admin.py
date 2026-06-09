@@ -3,6 +3,7 @@ import secrets
 import json
 import re
 import os
+import zipfile
 
 
 def _escape_like(s: str) -> str:
@@ -26,7 +27,7 @@ from app.utils.auth import get_current_admin
 from app.config import settings
 from app.models import (
     User, UserRole, UserStatus, AIModel, ApiKey,
-    Generation, GenerationStatus, CreditLog, CreditLogReason,
+    Generation, GenerationStatus, GalleryStatus, CreditLog, CreditLogReason,
     InviteCode, InviteCodeStatus,
     WorkflowTemplate, WorkflowRun, WorkflowPermission, WorkflowPricing,
     SystemConfig, AdminAuditLog,
@@ -108,6 +109,7 @@ async def get_dashboard(db: AsyncSession = Depends(get_db)):
             "result_urls": g.result_urls,
             "error_message": g.error_message,
             "cost_credits": g.cost_credits,
+            "gallery_status": g.gallery_status,
             "created_at": to_utc_iso(g.created_at),
         })
 
@@ -199,6 +201,82 @@ async def get_generations(
     )
 
 
+# ============ 画廊管理 ============
+
+@router.put("/generations/{generation_id}/gallery", response_model=MessageResponse)
+async def set_gallery_status(
+    generation_id: str,
+    body: dict,
+    current_user: dict = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    gallery_status = body.get("gallery_status")
+
+    stmt = select(Generation).where(Generation.id == generation_id)
+    result = await db.execute(stmt)
+    generation = result.scalar_one_or_none()
+    if not generation:
+        raise HTTPException(status_code=404, detail="生成记录不存在")
+
+    if generation.status != "completed":
+        raise HTTPException(status_code=400, detail="只能推荐已完成的生成记录")
+
+    if gallery_status and gallery_status not in ("featured", "excellent", "good"):
+        raise HTTPException(status_code=400, detail="推荐等级无效，可选: featured, excellent, good")
+
+    generation.gallery_status = gallery_status or None
+    await db.commit()
+
+    action = f"设置推荐等级为 {gallery_status}" if gallery_status else "取消推荐"
+    log = AdminAuditLog(
+        admin_id=current_user["sub"], action="set_gallery_status",
+        target_type="generation", target_id=generation_id,
+        detail=f"生成记录 {generation_id[:8]}... {action}",
+    )
+    db.add(log)
+    await db.commit()
+
+    return MessageResponse(message=action + "成功")
+
+
+@router.put("/generations/batch-gallery", response_model=MessageResponse)
+async def batch_set_gallery_status(
+    body: dict,
+    current_user: dict = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    ids = body.get("ids", [])
+    gallery_status = body.get("gallery_status")
+
+    if gallery_status not in ("featured", "excellent", "good"):
+        raise HTTPException(status_code=400, detail="推荐等级无效")
+
+    if not ids:
+        raise HTTPException(status_code=400, detail="请选择记录")
+
+    stmt = select(Generation).where(
+        Generation.id.in_(ids),
+        Generation.status == "completed",
+    )
+    result = await db.execute(stmt)
+    generations = result.scalars().all()
+
+    updated = 0
+    for g in generations:
+        g.gallery_status = gallery_status
+        updated += 1
+
+    log = AdminAuditLog(
+        admin_id=current_user["sub"], action="batch_set_gallery",
+        target_type="generation", target_id=",".join(ids[:5]),
+        detail=f"批量设置 {updated} 条记录推荐等级为 {gallery_status}",
+    )
+    db.add(log)
+    await db.commit()
+
+    return MessageResponse(message=f"已设置 {updated} 条记录的推荐等级为 {gallery_status}")
+
+
 # ============ 数据库备份与恢复 ============
 
 @router.get("/database/export")
@@ -216,22 +294,35 @@ async def export_database(
         raise HTTPException(status_code=404, detail="数据库文件不存在")
 
     tmp_dir = tempfile.mkdtemp()
-    tmp_path = os.path.join(tmp_dir, "export.db")
+    tmp_db_path = os.path.join(tmp_dir, "database.db")
+    tmp_zip_path = os.path.join(tmp_dir, "export.zip")
 
     try:
         conn = _sqlite3.connect(db_path)
-        backup_conn = _sqlite3.connect(tmp_path)
+        backup_conn = _sqlite3.connect(tmp_db_path)
         conn.backup(backup_conn)
         conn.close()
-
-        backup_conn.executescript("DELETE FROM admin_audit_logs")
-        backup_conn.execute("UPDATE users SET password_hash = ''")
         backup_conn.commit()
         backup_conn.close()
 
+        upload_dir = os.path.realpath(settings.UPLOAD_DIR)
+        file_count = 0
+        with zipfile.ZipFile(tmp_zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.write(tmp_db_path, "database.db")
+            for subdir in ("images", "videos"):
+                sub_path = os.path.join(upload_dir, subdir)
+                if not os.path.isdir(sub_path):
+                    continue
+                for fname in os.listdir(sub_path):
+                    fpath = os.path.join(sub_path, fname)
+                    if os.path.isfile(fpath):
+                        zf.write(fpath, f"uploads/{subdir}/{fname}")
+                        file_count += 1
+
         log = AdminAuditLog(
             admin_id=current_user["sub"], action="export_database",
-            target_type="database", target_id="all", detail="导出数据库备份",
+            target_type="database", target_id="all",
+            detail=f"导出数据库备份（含 {file_count} 个文件）",
         )
         db.add(log)
         await db.commit()
@@ -240,20 +331,22 @@ async def export_database(
 
         def cleanup():
             try:
-                os.unlink(tmp_path)
+                os.unlink(tmp_zip_path)
+                os.unlink(tmp_db_path)
                 os.rmdir(tmp_dir)
             except OSError:
                 pass
 
         return FileResponse(
-            tmp_path,
-            media_type="application/octet-stream",
-            filename=f"ai_creative_backup_{timestamp}.db",
+            tmp_zip_path,
+            media_type="application/zip",
+            filename=f"ai_creative_backup_{timestamp}.zip",
             background=cleanup,
         )
     except Exception:
         try:
-            os.unlink(tmp_path)
+            os.unlink(tmp_zip_path)
+            os.unlink(tmp_db_path)
             os.rmdir(tmp_dir)
         except OSError:
             pass
@@ -266,66 +359,108 @@ async def import_database(
     current_user: dict = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    if not file.filename or not file.filename.endswith(".db"):
-        raise HTTPException(status_code=400, detail="仅支持 .db 格式的备份文件")
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="文件名不能为空")
+
+    is_zip = file.filename.endswith(".zip")
+    is_db = file.filename.endswith(".db")
+    if not is_zip and not is_db:
+        raise HTTPException(status_code=400, detail="仅支持 .zip 或 .db 格式的备份文件")
 
     content = await file.read()
-    if len(content) > 100 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="备份文件不能超过 100MB")
+    max_size = 2 * 1024 * 1024 * 1024 if is_zip else 100 * 1024 * 1024
+    if len(content) > max_size:
+        raise HTTPException(status_code=400, detail="备份文件大小超出限制")
 
-    with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+    with tempfile.NamedTemporaryFile(suffix=".zip" if is_zip else ".db", delete=False) as tmp:
         tmp.write(content)
         tmp_path = tmp.name
 
+    tmp_extract_dir = None
+
     try:
-        src_conn = _sqlite3.connect(tmp_path)
+        if is_zip:
+            tmp_extract_dir = tempfile.mkdtemp()
+            try:
+                with zipfile.ZipFile(tmp_path, "r") as zf:
+                    zf.extractall(tmp_extract_dir)
+            except zipfile.BadZipFile:
+                raise HTTPException(status_code=400, detail="ZIP 文件损坏或格式不正确")
+
+            db_file_path = os.path.join(tmp_extract_dir, "database.db")
+            if not os.path.exists(db_file_path):
+                raise HTTPException(status_code=400, detail="ZIP 中未找到 database.db，不是有效的备份文件")
+            src_db_path = db_file_path
+        else:
+            src_db_path = tmp_path
+
+        src_conn = _sqlite3.connect(src_db_path)
         src_tables = [row[0] for row in src_conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
         required = {"users", "ai_models", "generations"}
         if not required.issubset(set(src_tables)):
             src_conn.close()
             raise HTTPException(status_code=400, detail="备份文件格式不正确，缺少必要的数据表")
         src_conn.close()
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"无法读取备份文件: {str(e)}")
 
-    db_url = settings.DATABASE_URL
-    db_path = db_url.replace("sqlite+aiosqlite:///", "")
-    if db_path.startswith("./"):
-        db_path = db_path[2:]
-    backup_path = db_path + ".pre_import_backup"
+        db_url = settings.DATABASE_URL
+        db_path = db_url.replace("sqlite+aiosqlite:///", "")
+        if db_path.startswith("./"):
+            db_path = db_path[2:]
+        backup_path = db_path + ".pre_import_backup"
 
-    try:
-        if os.path.exists(db_path):
-            shutil.copy2(db_path, backup_path)
+        try:
+            if os.path.exists(db_path):
+                shutil.copy2(db_path, backup_path)
 
-        dest_conn = _sqlite3.connect(db_path)
-        src_conn = _sqlite3.connect(tmp_path)
-        src_conn.backup(dest_conn)
-        src_conn.close()
-        dest_conn.close()
+            dest_conn = _sqlite3.connect(db_path)
+            src_conn = _sqlite3.connect(src_db_path)
+            src_conn.backup(dest_conn)
+            src_conn.close()
+            dest_conn.close()
 
-        from app.database import init_db
-        await init_db()
+            if is_zip and tmp_extract_dir:
+                upload_dir = os.path.realpath(settings.UPLOAD_DIR)
+                restored_count = 0
+                for subdir in ("images", "videos"):
+                    src_sub = os.path.join(tmp_extract_dir, "uploads", subdir)
+                    if not os.path.isdir(src_sub):
+                        continue
+                    dst_sub = os.path.join(upload_dir, subdir)
+                    os.makedirs(dst_sub, exist_ok=True)
+                    for fname in os.listdir(src_sub):
+                        src_file = os.path.join(src_sub, fname)
+                        dst_file = os.path.join(dst_sub, fname)
+                        if os.path.isfile(src_file):
+                            shutil.copy2(src_file, dst_file)
+                            restored_count += 1
 
-        log = AdminAuditLog(
-            admin_id=current_user["sub"], action="import_database",
-            target_type="database", target_id="all", detail=f"导入数据库备份: {file.filename}",
-        )
-        db.add(log)
-        await db.commit()
+            from app.database import init_db
+            await init_db()
 
-        return MessageResponse(message="数据库已恢复，请重启服务以生效")
-    except Exception as e:
-        if os.path.exists(backup_path):
-            shutil.copy2(backup_path, db_path)
-        raise HTTPException(status_code=500, detail=f"导入失败: {str(e)}")
+            detail_msg = f"导入数据库备份: {file.filename}"
+            if is_zip:
+                detail_msg += f"（含 {restored_count} 个文件）"
+
+            log = AdminAuditLog(
+                admin_id=current_user["sub"], action="import_database",
+                target_type="database", target_id="all", detail=detail_msg,
+            )
+            db.add(log)
+            await db.commit()
+
+            return MessageResponse(message="数据库及文件已恢复，请重启服务以生效")
+        except Exception as e:
+            if os.path.exists(backup_path):
+                shutil.copy2(backup_path, db_path)
+            raise HTTPException(status_code=500, detail=f"导入失败: {str(e)}")
+        finally:
+            if os.path.exists(backup_path):
+                os.unlink(backup_path)
     finally:
         if os.path.exists(tmp_path):
             os.unlink(tmp_path)
-        if os.path.exists(backup_path):
-            os.unlink(backup_path)
+        if tmp_extract_dir:
+            shutil.rmtree(tmp_extract_dir, ignore_errors=True)
 
 
 # ============ 工作流管理 ============
@@ -589,7 +724,9 @@ async def comfyui_status_admin(current_user: dict = Depends(get_current_admin)):
 
 # ============ 系统配置 ============
 
-ALLOWED_CONFIG_KEYS = {"comfyui_url"}
+ALLOWED_CONFIG_KEYS = {"comfyui_url", "ai_api_base_url", "ai_api_key", "welcome_credits", "ai_api_base_url_backup", "ai_api_key_backup"}
+
+SENSITIVE_CONFIG_KEYS = {"ai_api_key", "ai_api_key_backup"}
 
 
 @router.get("/config/{key}")
@@ -604,7 +741,18 @@ async def get_config(
     result = await db.execute(select(SystemConfig).where(SystemConfig.key == key))
     config = result.scalar_one_or_none()
     if config:
-        return {"key": config.key, "value": config.value}
+        display_value = config.value
+        if key in SENSITIVE_CONFIG_KEYS and config.value:
+            try:
+                parts = config.value.split(":")
+                if len(parts) == 2:
+                    plain = decrypt_api_key(parts[0], parts[1])
+                    display_value = mask_api_key(plain)
+                else:
+                    display_value = mask_api_key(config.value)
+            except Exception:
+                display_value = "****"
+        return {"key": config.key, "value": display_value}
     return {"key": key, "value": None}
 
 
@@ -621,7 +769,6 @@ async def set_config(
     value = (request.value or "").strip()
 
     if key == "comfyui_url" and value:
-        import re
         import ipaddress
         from urllib.parse import urlparse
 
@@ -633,15 +780,39 @@ async def set_config(
         if hostname:
             try:
                 ip = ipaddress.ip_address(hostname)
-                if ip.is_loopback or ip.is_private or ip.is_link_local or ip.is_reserved:
-                    pass
-                else:
+                if not (ip.is_loopback or ip.is_private or ip.is_link_local or ip.is_reserved):
                     raise HTTPException(status_code=400, detail="ComfyUI 地址仅允许内网/本地地址")
             except ValueError:
-                if hostname in ("localhost", "host.docker.internal"):
-                    pass
-                elif not all(part.isalnum() or part == '-' or part == '.' for part in hostname.split('.')):
-                    raise HTTPException(status_code=400, detail="主机名格式无效")
+                if hostname not in ("localhost", "host.docker.internal"):
+                    if not all(part.isalnum() or part == '-' or part == '.' for part in hostname.split('.')):
+                        raise HTTPException(status_code=400, detail="主机名格式无效")
+
+    if key == "ai_api_base_url" and value:
+        if not re.match(r"^https?://[a-zA-Z0-9\-._~:/?#\[\]@!$&'()*+,;=]+$", value):
+            raise HTTPException(status_code=400, detail="请输入有效的 HTTP/HTTPS 地址")
+        value = value.rstrip("/")
+
+    if key == "ai_api_key" and value:
+        encrypted_key, iv = encrypt_api_key(value)
+        value = f"{encrypted_key}:{iv}"
+
+    if key == "ai_api_base_url_backup" and value:
+        if not re.match(r"^https?://[a-zA-Z0-9\-._~:/?#\[\]@!$&'()*+,;=]+$", value):
+            raise HTTPException(status_code=400, detail="请输入有效的 HTTP/HTTPS 地址")
+        value = value.rstrip("/")
+
+    if key == "ai_api_key_backup" and value:
+        encrypted_key, iv = encrypt_api_key(value)
+        value = f"{encrypted_key}:{iv}"
+
+    if key == "welcome_credits":
+        try:
+            credits = int(value)
+            if credits < 0:
+                raise HTTPException(status_code=400, detail="赠送积分不能为负数")
+            value = str(credits)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="请输入有效的整数")
 
     result = await db.execute(select(SystemConfig).where(SystemConfig.key == key))
     config = result.scalar_one_or_none()
@@ -661,7 +832,18 @@ async def set_config(
     )
     db.add(log)
     await db.commit()
-    return {"key": key, "value": value}
+
+    display_value = value
+    if key in SENSITIVE_CONFIG_KEYS and value:
+        try:
+            parts = value.split(":")
+            if len(parts) == 2:
+                plain = decrypt_api_key(parts[0], parts[1])
+                display_value = mask_api_key(plain)
+        except Exception:
+            display_value = "****"
+
+    return {"key": key, "value": display_value}
 
 
 # ============ 用户管理 ============

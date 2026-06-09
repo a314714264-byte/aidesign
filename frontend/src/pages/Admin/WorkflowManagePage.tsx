@@ -7,6 +7,28 @@ import type { PaginatedResponse, WorkflowTemplate } from '@/types';
 
 const { Text } = Typography;
 
+const appleCardStyle: React.CSSProperties = {
+  background: '#fff',
+  borderRadius: 16,
+  boxShadow: '0 2px 8px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)',
+  padding: 24,
+};
+
+const appleTagStyle: React.CSSProperties = {
+  borderRadius: 20,
+  padding: '2px 12px',
+  fontSize: 13,
+  fontWeight: 500,
+  border: 'none',
+};
+
+const statusColorMap: Record<string, { bg: string; color: string; text: string }> = {
+  draft: { bg: '#E8E8ED', color: '#6E6E73', text: '草稿' },
+  pending: { bg: '#FFF3CD', color: '#864E00', text: '待审核' },
+  approved: { bg: '#D1FADF', color: '#054F31', text: '已上架' },
+  rejected: { bg: '#FFE2DD', color: '#A61C00', text: '已拒绝' },
+};
+
 function WorkflowManagePage() {
   const navigate = useNavigate();
   const [workflows, setWorkflows] = useState<(WorkflowTemplate & { creator_name?: string })[]>([]);
@@ -107,21 +129,22 @@ function WorkflowManagePage() {
     }
   };
 
-  const statusMap: Record<string, { color: string; text: string }> = {
-    draft: { color: 'default', text: '草稿' },
-    pending: { color: 'processing', text: '待审核' },
-    approved: { color: 'success', text: '已上架' },
-    rejected: { color: 'error', text: '已拒绝' },
-  };
-
   const columns = [
     { title: '名称', dataIndex: 'name', key: 'name', ellipsis: true, width: 160 },
     { title: '创建者', dataIndex: 'creator_name', key: 'creator_name', width: 120 },
     {
       title: '状态', dataIndex: 'status', key: 'status', width: 100,
       render: (status: string) => {
-        const info = statusMap[status] || { color: 'default', text: status };
-        return <Tag color={info.color}>{info.text}</Tag>;
+        const info = statusColorMap[status] || { bg: '#E8E8ED', color: '#6E6E73', text: status };
+        return (
+          <span style={{
+            ...appleTagStyle,
+            background: info.bg,
+            color: info.color,
+          }}>
+            {info.text}
+          </span>
+        );
       },
     },
     {
@@ -129,24 +152,41 @@ function WorkflowManagePage() {
     },
     {
       title: '积分/次', dataIndex: 'credits_per_run', key: 'credits_per_run', width: 90,
+      render: (v: number) => <span style={{ color: '#007AFF', fontWeight: 600 }}>{v}</span>,
     },
     {
       title: '创建时间', dataIndex: 'created_at', key: 'created_at', width: 170,
-      render: (v: string) => v ? new Date(v).toLocaleString('zh-CN') : '-',
+      render: (v: string) => <span style={{ color: '#86868B' }}>{v ? new Date(v).toLocaleString('zh-CN') : '-'}</span>,
     },
     {
       title: '操作', key: 'action', width: 280,
       render: (_: unknown, record: WorkflowTemplate & { creator_name?: string }) => (
         <Space size={4} wrap>
           {record.status !== 'approved' && (
-            <Button size="small" type="primary" icon={<CheckCircleOutlined />} onClick={() => handleStatusUpdate(record.id, 'approved')}>上架</Button>
+            <Button
+              size="small"
+              type="primary"
+              icon={<CheckCircleOutlined />}
+              onClick={() => handleStatusUpdate(record.id, 'approved')}
+              style={{ borderRadius: 8 }}
+            >
+              上架
+            </Button>
           )}
           {record.status === 'approved' && (
-            <Button size="small" icon={<CloseCircleOutlined />} onClick={() => handleStatusUpdate(record.id, 'rejected')}>下架</Button>
+            <Button
+              size="small"
+              icon={<CloseCircleOutlined />}
+              onClick={() => handleStatusUpdate(record.id, 'rejected')}
+              style={{ borderRadius: 8 }}
+            >
+              下架
+            </Button>
           )}
           <Button
             size="small" icon={<CreditCardOutlined />}
             onClick={() => setPricingModal({ visible: true, workflowId: record.id, credits: record.credits_per_run })}
+            style={{ borderRadius: 8 }}
           >
             定价
           </Button>
@@ -156,11 +196,12 @@ function WorkflowManagePage() {
               setUsersModal({ visible: true, workflowId: record.id, workflowName: record.name });
               loadGrantedUsers(record.id);
             }}
+            style={{ borderRadius: 8 }}
           >
             权限
           </Button>
           <Popconfirm title="确定删除此工作流？" onConfirm={() => handleDelete(record.id)}>
-            <Button size="small" danger icon={<DeleteOutlined />}>删除</Button>
+            <Button size="small" danger icon={<DeleteOutlined />} style={{ borderRadius: 8 }}>删除</Button>
           </Popconfirm>
         </Space>
       ),
@@ -168,58 +209,85 @@ function WorkflowManagePage() {
   ];
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <h2 style={{ fontSize: 20, fontWeight: 600, margin: 0 }}>工作流管理</h2>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/workflows/create')}>
+    <div style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans SC', sans-serif" }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+        <h2 style={{ fontSize: 28, fontWeight: 700, margin: 0, color: '#1D1D1F', letterSpacing: -0.5 }}>
+          工作流管理
+        </h2>
+        <Button
+          type="primary"
+          icon={<PlusOutlined />}
+          onClick={() => navigate('/workflows/create')}
+          style={{
+            background: '#007AFF',
+            borderColor: '#007AFF',
+            borderRadius: 8,
+            height: 40,
+            paddingInline: 20,
+            fontWeight: 500,
+            fontSize: 14,
+            boxShadow: '0 1px 3px rgba(0,122,255,0.3)',
+          }}
+        >
           创建工作流
         </Button>
       </div>
-      <Table
-        columns={columns}
-        dataSource={workflows}
-        rowKey="id"
-        loading={loading}
-        pagination={{
-          current: page, pageSize, total,
-          showSizeChanger: true, showTotal: (t) => `共 ${t} 条`,
-          onChange: (p, ps) => { setPage(p); setPageSize(ps); },
-        }}
-      />
+      <div style={appleCardStyle}>
+        <Table
+          columns={columns}
+          dataSource={workflows}
+          rowKey="id"
+          loading={loading}
+          pagination={{
+            current: page, pageSize, total,
+            showSizeChanger: true, showTotal: (t) => `共 ${t} 条`,
+            onChange: (p, ps) => { setPage(p); setPageSize(ps); },
+          }}
+        />
+      </div>
 
       <Modal
-        title="设置积分定价"
+        title={<span style={{ fontWeight: 600, color: '#1D1D1F' }}>设置积分定价</span>}
         open={pricingModal.visible}
         onOk={handlePricingUpdate}
         onCancel={() => setPricingModal({ visible: false, workflowId: '', credits: 1 })}
+        styles={{ content: { borderRadius: 20, padding: 24 }, mask: { borderRadius: 0 } }}
+        okButtonProps={{ style: { background: '#007AFF', borderColor: '#007AFF', borderRadius: 8 } }}
       >
-        <div style={{ marginBottom: 16 }}>
-          <Text>每次运行消耗积分：</Text>
+        <div style={{ marginBottom: 16, marginTop: 8 }}>
+          <Text style={{ color: '#1D1D1F' }}>每次运行消耗积分：</Text>
           <InputNumber
             min={0}
             value={pricingModal.credits}
             onChange={(v) => setPricingModal((prev) => ({ ...prev, credits: v || 0 }))}
-            style={{ width: 200, marginLeft: 8 }}
+            style={{ width: 200, marginLeft: 8, borderRadius: 8 }}
           />
         </div>
       </Modal>
 
       <Modal
-        title={`权限管理 - ${usersModal.workflowName}`}
+        title={<span style={{ fontWeight: 600, color: '#1D1D1F' }}>权限管理 - {usersModal.workflowName}</span>}
         open={usersModal.visible}
         onCancel={() => { setUsersModal({ visible: false, workflowId: '', workflowName: '' }); setGrantUserId(''); }}
         footer={null}
         width={600}
+        styles={{ content: { borderRadius: 20, padding: 24 } }}
       >
-        <div style={{ marginBottom: 16 }}>
+        <div style={{ marginBottom: 16, marginTop: 8 }}>
           <Space>
             <Input
               placeholder="输入用户ID (UUID)"
               value={grantUserId}
               onChange={(e) => setGrantUserId(e.target.value)}
-              style={{ width: 260 }}
+              style={{ width: 260, borderRadius: 8 }}
             />
-            <Button type="primary" onClick={handleGrant}>授权</Button>
+            <Button
+              type="primary"
+              onClick={handleGrant}
+              style={{ background: '#007AFF', borderColor: '#007AFF', borderRadius: 8 }}
+            >
+              授权
+            </Button>
           </Space>
         </div>
         <Table
@@ -235,7 +303,7 @@ function WorkflowManagePage() {
               title: '操作', key: 'action', width: 80,
               render: (_: unknown, record: typeof grantedUsers[0]) => (
                 <Popconfirm title="确定撤销权限？" onConfirm={() => handleRevoke(record.user_id)}>
-                  <Button size="small" danger>撤销</Button>
+                  <Button size="small" danger style={{ borderRadius: 8 }}>撤销</Button>
                 </Popconfirm>
               ),
             },

@@ -5,6 +5,7 @@ import RegisterPage from './pages/Auth/RegisterPage';
 import ImageGeneratePage from './pages/Workspace/ImageGeneratePage';
 import VideoGeneratePage from './pages/Workspace/VideoGeneratePage';
 import GalleryPage from './pages/Workspace/GalleryPage';
+import GalleryHomePage from './pages/GalleryHomePage';
 import ProfilePage from './pages/Account/ProfilePage';
 import CreditsPage from './pages/Account/CreditsPage';
 import MyAppsPage from './pages/Workflow/MyAppsPage';
@@ -19,6 +20,7 @@ function App() {
       <Route path="/register" element={<RegisterPage />} />
 
       <Route element={<MainLayout />}>
+        <Route path="/workspace/gallery-showcase" element={<GalleryHomePage />} />
         <Route path="/workspace/image" element={<ImageGeneratePage />} />
         <Route path="/workspace/video" element={<VideoGeneratePage />} />
         <Route path="/workspace/gallery" element={<GalleryPage />} />

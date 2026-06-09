@@ -120,7 +120,7 @@ Backend settings via `backend/.env` (dev) or `backend/.env.production` (Docker),
 - `DATABASE_URL` — SQLite default, supports PostgreSQL
 - `JWT_SECRET_KEY`, `MASTER_KEY` — must be set in production
 - `AI_API_BASE_URL` — AI API gateway endpoint
-- `ADMIN_USERNAME/EMAIL/PASSWORD` — admin seed credentials (default: 15705964029 / Hy970623)
+- `ADMIN_USERNAME/EMAIL/PASSWORD` — admin seed credentials (configured via environment variables)
 - `COMFYUI_URL` — ComfyUI server for workflows
 - `CORS_ORIGINS` — set to `*` in Docker for NAS deployment
 - Dev mode auto-fills missing secrets with warning logs

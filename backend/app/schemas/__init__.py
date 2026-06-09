@@ -175,6 +175,7 @@ class ModelListItem(BaseModel):
     description: Optional[str] = None
     icon_url: Optional[str] = None
     base_cost: int
+    config: dict = {}
     is_active: bool
     sort_order: int
 

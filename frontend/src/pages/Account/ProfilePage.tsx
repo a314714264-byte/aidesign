@@ -5,6 +5,8 @@ import { useAuthStore } from '@/store/authStore';
 import { updateProfile } from '@/api/user';
 import { uploadImage } from '@/api/upload';
 
+const appleFont = `-apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans SC', sans-serif`;
+
 function ProfilePage() {
   const { user, setUser } = useAuthStore();
   const [form] = Form.useForm();
@@ -55,19 +57,23 @@ function ProfilePage() {
   };
 
   return (
-    <div className="page-container">
+    <div style={{ padding: '24px', background: '#F5F5F7', minHeight: '100%' }}>
       <div style={{ marginBottom: 32 }}>
-        <h1 className="section-title">账户设置</h1>
-        <p className="section-subtitle">管理你的个人信息和账户偏好</p>
+        <h1 style={{ fontFamily: appleFont, fontSize: 28, fontWeight: 700, color: '#1D1D1F', margin: 0 }}>
+          账户设置
+        </h1>
+        <p style={{ fontFamily: appleFont, fontSize: 15, color: '#86868B', marginTop: 4 }}>
+          管理你的个人信息和账户偏好
+        </p>
       </div>
 
       <Row gutter={[24, 24]}>
         <Col xs={24} lg={8}>
           <Card
             style={{
-              borderRadius: 18,
-              border: '1px solid #e0e0e0',
-              boxShadow: 'none',
+              borderRadius: 16,
+              border: 'none',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)',
               textAlign: 'center',
             }}
             styles={{ body: { padding: 32 } }}
@@ -82,13 +88,14 @@ function ProfilePage() {
             >
               <div style={{ position: 'relative', display: 'inline-block', cursor: 'pointer' }}>
                 <Avatar
-                  size={96}
+                  size={80}
                   src={user?.avatar_url}
                   icon={!user?.avatar_url && <UserOutlined />}
                   style={{
-                    backgroundColor: '#f5f5f7',
-                    color: '#7a7a7a',
-                    fontSize: 36,
+                    backgroundColor: '#F5F5F7',
+                    color: '#86868B',
+                    fontSize: 32,
+                    border: '3px solid #007AFF',
                   }}
                 />
                 <div
@@ -96,17 +103,17 @@ function ProfilePage() {
                     position: 'absolute',
                     bottom: 0,
                     right: 0,
-                    width: 28,
-                    height: 28,
+                    width: 26,
+                    height: 26,
                     borderRadius: '50%',
-                    background: '#0066cc',
+                    background: '#007AFF',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    border: '2px solid #ffffff',
+                    border: '2px solid #FFFFFF',
                   }}
                 >
-                  <CameraOutlined style={{ color: '#ffffff', fontSize: 12 }} />
+                  <CameraOutlined style={{ color: '#FFFFFF', fontSize: 11 }} />
                 </div>
               </div>
             </Upload>
@@ -114,30 +121,30 @@ function ProfilePage() {
             <h3
               style={{
                 marginTop: 16,
-                fontSize: 21,
+                fontSize: 20,
                 fontWeight: 600,
-                letterSpacing: '0.231px',
-                color: '#1d1d1f',
+                fontFamily: appleFont,
+                color: '#1D1D1F',
               }}
             >
               {user?.username}
             </h3>
-            <p style={{ color: '#7a7a7a', fontSize: 14, letterSpacing: '-0.224px' }}>
+            <p style={{ color: '#86868B', fontSize: 14, fontFamily: appleFont }}>
               {user?.email}
             </p>
 
-            <Divider style={{ margin: '16px 0' }} />
+            <Divider style={{ margin: '16px 0', borderColor: '#E5E5EA' }} />
 
             <div style={{ textAlign: 'left' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                <span style={{ color: '#7a7a7a', fontSize: 14, letterSpacing: '-0.224px' }}>当前积分</span>
-                <span style={{ color: '#0066cc', fontWeight: 600, fontSize: 17, letterSpacing: '-0.374px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
+                <span style={{ color: '#86868B', fontSize: 14, fontFamily: appleFont }}>当前积分</span>
+                <span style={{ color: '#007AFF', fontWeight: 600, fontSize: 17, fontFamily: appleFont }}>
                   {user?.credits}
                 </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#7a7a7a', fontSize: 14, letterSpacing: '-0.224px' }}>账户角色</span>
-                <span style={{ color: '#1d1d1f', fontWeight: 600, fontSize: 14, letterSpacing: '-0.224px' }}>
+                <span style={{ color: '#86868B', fontSize: 14, fontFamily: appleFont }}>账户角色</span>
+                <span style={{ color: '#1D1D1F', fontWeight: 600, fontSize: 14, fontFamily: appleFont }}>
                   {user?.role === 'admin' ? '管理员' : '用户'}
                 </span>
               </div>
@@ -148,18 +155,18 @@ function ProfilePage() {
         <Col xs={24} lg={16}>
           <Card
             style={{
-              borderRadius: 18,
-              border: '1px solid #e0e0e0',
-              boxShadow: 'none',
+              borderRadius: 16,
+              border: 'none',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)',
             }}
             styles={{ body: { padding: 32 } }}
           >
             <h2
               style={{
-                fontSize: 21,
-                fontWeight: 600,
-                letterSpacing: '0.231px',
-                color: '#1d1d1f',
+                fontSize: 20,
+                fontWeight: 700,
+                fontFamily: appleFont,
+                color: '#1D1D1F',
                 marginBottom: 24,
               }}
             >
@@ -175,7 +182,7 @@ function ProfilePage() {
               <Form.Item
                 name="username"
                 label={
-                  <span style={{ fontWeight: 600, fontSize: 17, letterSpacing: '-0.374px' }}>
+                  <span style={{ fontWeight: 600, fontSize: 15, fontFamily: appleFont, color: '#1D1D1F' }}>
                     用户名
                   </span>
                 }
@@ -187,23 +194,25 @@ function ProfilePage() {
                 ]}
               >
                 <Input
-                  prefix={<UserOutlined style={{ color: '#7a7a7a' }} />}
+                  prefix={<UserOutlined style={{ color: '#86868B' }} />}
                   placeholder="用户名"
+                  style={{ borderRadius: 8, fontFamily: appleFont }}
                 />
               </Form.Item>
 
               <Form.Item
                 name="email"
                 label={
-                  <span style={{ fontWeight: 600, fontSize: 17, letterSpacing: '-0.374px' }}>
+                  <span style={{ fontWeight: 600, fontSize: 15, fontFamily: appleFont, color: '#1D1D1F' }}>
                     邮箱
                   </span>
                 }
               >
                 <Input
-                  prefix={<MailOutlined style={{ color: '#7a7a7a' }} />}
+                  prefix={<MailOutlined style={{ color: '#86868B' }} />}
                   placeholder="邮箱"
                   disabled
+                  style={{ borderRadius: 8, fontFamily: appleFont }}
                 />
               </Form.Item>
 
@@ -214,10 +223,11 @@ function ProfilePage() {
                   loading={loading}
                   icon={<SaveOutlined />}
                   style={{
-                    height: 48,
-                    fontWeight: 400,
-                    fontSize: 17,
-                    letterSpacing: '-0.374px',
+                    height: 44,
+                    fontWeight: 600,
+                    fontSize: 15,
+                    fontFamily: appleFont,
+                    borderRadius: 8,
                     paddingLeft: 32,
                     paddingRight: 32,
                   }}

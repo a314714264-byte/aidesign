@@ -13,6 +13,7 @@ import PromptSuggestionsPage from '../pages/Admin/PromptSuggestionsPage';
 import WorkflowManagePage from '../pages/Admin/WorkflowManagePage';
 import WorkflowPermissionsPage from '../pages/Admin/WorkflowPermissionsPage';
 import SystemSettingsPage from '../pages/Admin/SystemSettingsPage';
+import GalleryAdminPage from '../pages/Admin/GalleryAdminPage';
 import WorkflowEditorPage from '../pages/Admin/WorkflowEditorPage';
 
 function AdminApp() {
@@ -24,6 +25,7 @@ function AdminApp() {
           <Route index element={<DashboardPage />} />
           <Route path="users" element={<UsersPage />} />
           <Route path="generations" element={<GenerationsPage />} />
+          <Route path="gallery" element={<GalleryAdminPage />} />
           <Route path="models" element={<ModelsPage />} />
           <Route path="api-keys" element={<ApiKeysPage />} />
           <Route path="workflows" element={<WorkflowManagePage />} />

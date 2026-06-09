@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, or_
 from app.database import get_db
 from app.schemas import RegisterRequest, LoginRequest, TokenResponse, RefreshTokenRequest, MessageResponse
+from app.models import SystemConfig
 from app.utils.auth import (
     hash_password, verify_password,
     create_access_token, create_refresh_token, decode_token, revoke_token
@@ -92,12 +93,21 @@ async def register(request: RegisterRequest, db: AsyncSession = Depends(get_db))
     if existing:
         raise HTTPException(status_code=400, detail="注册信息不可用，请更换用户名或邮箱")
 
+    welcome_credits = 1000
+    try:
+        cfg_result = await db.execute(select(SystemConfig).where(SystemConfig.key == "welcome_credits"))
+        cfg = cfg_result.scalar_one_or_none()
+        if cfg and cfg.value:
+            welcome_credits = int(cfg.value)
+    except (ValueError, Exception):
+        pass
+
     user = User(
         id=str(uuid.uuid4()),
         username=request.username,
         email=request.email,
         password_hash=hash_password(request.password),
-        credits=100,
+        credits=welcome_credits,
         role=UserRole.user,
         status=UserStatus.active,
     )

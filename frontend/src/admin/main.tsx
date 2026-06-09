@@ -11,51 +11,59 @@ const basename = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 useAuthStore.getState().init();
 
+const appleTheme = {
+  token: {
+    colorPrimary: '#007AFF',
+    borderRadius: 8,
+    fontFamily: `-apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans SC', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`,
+    fontSize: 14,
+    colorBgContainer: '#FFFFFF',
+    colorBgLayout: '#F5F5F7',
+    colorBorder: 'rgba(0, 0, 0, 0.08)',
+    colorBorderSecondary: 'rgba(0, 0, 0, 0.06)',
+    colorText: '#1D1D1F',
+    colorTextSecondary: '#86868B',
+    colorTextTertiary: '#AEAEB2',
+    colorLink: '#007AFF',
+    colorLinkHover: '#0056CC',
+  },
+  components: {
+    Button: {
+      borderRadius: 8,
+      controlHeight: 40,
+      fontWeight: 500,
+      primaryShadow: '0 2px 4px rgba(0, 122, 255, 0.2)',
+    },
+    Card: {
+      borderRadiusLG: 16,
+    },
+    Input: {
+      borderRadius: 8,
+      controlHeight: 44,
+    },
+    Select: {
+      borderRadius: 8,
+      controlHeight: 44,
+    },
+    Tag: {
+      borderRadiusSM: 20,
+    },
+    Menu: {
+      itemBorderRadius: 8,
+      subMenuItemBorderRadius: 8,
+    },
+    Modal: {
+      borderRadiusLG: 20,
+    },
+    Table: {
+      borderRadiusLG: 16,
+    },
+  },
+};
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <ConfigProvider
-      locale={zhCN}
-      theme={{
-        token: {
-          colorPrimary: '#0066cc',
-          borderRadius: 11,
-          fontFamily: `'Inter', 'SF Pro Text', system-ui, -apple-system, BlinkMacSystemFont, 'Noto Sans SC', sans-serif`,
-          fontSize: 17,
-          colorBgContainer: '#ffffff',
-          colorBgLayout: '#f5f5f7',
-          colorBorder: '#e0e0e0',
-          colorBorderSecondary: '#f0f0f0',
-          colorText: '#1d1d1f',
-          colorTextSecondary: '#7a7a7a',
-          colorTextTertiary: '#333333',
-        },
-        components: {
-          Button: {
-            borderRadius: 9999,
-            controlHeight: 44,
-            fontWeight: 400,
-          },
-          Card: {
-            borderRadiusLG: 18,
-          },
-          Input: {
-            borderRadius: 11,
-            controlHeight: 44,
-          },
-          Select: {
-            borderRadius: 11,
-            controlHeight: 44,
-          },
-          Tag: {
-            borderRadiusSM: 9999,
-          },
-          Menu: {
-            itemBorderRadius: 11,
-            subMenuItemBorderRadius: 11,
-          },
-        },
-      }}
-    >
+    <ConfigProvider locale={zhCN} theme={appleTheme}>
       <BrowserRouter basename={basename || undefined}>
         <AntApp>
           <AdminApp />

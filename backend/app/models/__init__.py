@@ -36,10 +36,17 @@ class User(Base):
 
 class GenerationStatus(str, enum.Enum):
     pending = "pending"
+    queued = "queued"
     processing = "processing"
     completed = "completed"
     failed = "failed"
     cancelled = "cancelled"
+
+
+class GalleryStatus(str, enum.Enum):
+    featured = "featured"
+    excellent = "excellent"
+    good = "good"
 
 
 class Generation(Base):
@@ -60,6 +67,7 @@ class Generation(Base):
     error_message = Column(Text, nullable=True)
     cost_credits = Column(Integer, default=0, nullable=False)
     progress = Column(String(20), default="0%", nullable=True)
+    gallery_status = Column(String(20), nullable=True, index=True)
     created_at = Column(DateTime, default=_utcnow, nullable=False)
     completed_at = Column(DateTime, nullable=True)
 

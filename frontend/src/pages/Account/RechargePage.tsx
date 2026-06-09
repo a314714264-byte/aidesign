@@ -6,6 +6,8 @@ import {
 } from '@ant-design/icons';
 import { useAuthStore } from '@/store/authStore';
 
+const appleFont = `-apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans SC', sans-serif`;
+
 function RechargePage() {
   const { user, refreshCredits } = useAuthStore();
   const [form] = Form.useForm();
@@ -41,17 +43,21 @@ function RechargePage() {
   ];
 
   return (
-    <div className="page-container">
+    <div style={{ padding: '24px', background: '#F5F5F7', minHeight: '100%' }}>
       <div style={{ marginBottom: 32 }}>
-        <h1 className="section-title">积分充值</h1>
-        <p className="section-subtitle">充值积分，解锁更多 AI 创作能力</p>
+        <h1 style={{ fontFamily: appleFont, fontSize: 28, fontWeight: 700, color: '#1D1D1F', margin: 0 }}>
+          积分充值
+        </h1>
+        <p style={{ fontFamily: appleFont, fontSize: 15, color: '#86868B', marginTop: 4 }}>
+          充值积分，解锁更多 AI 创作能力
+        </p>
       </div>
 
       <Card
         style={{
-          borderRadius: 18,
-          border: '1px solid #e0e0e0',
-          boxShadow: 'none',
+          borderRadius: 16,
+          border: 'none',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)',
           marginBottom: 24,
         }}
         styles={{ body: { padding: 24 } }}
@@ -62,36 +68,36 @@ function RechargePage() {
               width: 48,
               height: 48,
               borderRadius: 12,
-              background: '#0066cc15',
+              background: 'rgba(0,122,255,0.08)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <CreditCardOutlined style={{ fontSize: 24, color: '#0066cc' }} />
+            <CreditCardOutlined style={{ fontSize: 24, color: '#007AFF' }} />
           </div>
           <div>
-            <p style={{ color: '#7a7a7a', fontSize: 14, letterSpacing: '-0.224px', marginBottom: 2 }}>
+            <p style={{ color: '#86868B', fontSize: 14, fontFamily: appleFont, marginBottom: 2 }}>
               当前积分
             </p>
-            <p style={{ fontSize: 34, fontWeight: 600, color: '#0066cc', letterSpacing: '-0.374px', lineHeight: 1 }}>
+            <p style={{ fontSize: 36, fontWeight: 700, color: '#007AFF', fontFamily: appleFont, lineHeight: 1 }}>
               {user?.credits || 0}
             </p>
           </div>
         </div>
       </Card>
 
-      <Row gutter={[24, 24]} style={{ marginBottom: 32 }}>
+      <Row gutter={[20, 20]} style={{ marginBottom: 32 }}>
         {rechargeOptions.map((option) => (
           <Col xs={24} sm={8} key={option.credits}>
             <Card
               style={{
-                borderRadius: 18,
-                border: '1px solid #e0e0e0',
-                boxShadow: 'none',
+                borderRadius: 16,
+                border: 'none',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)',
                 textAlign: 'center',
                 cursor: 'pointer',
-                transition: 'border-color 0.15s ease',
+                transition: 'transform 0.2s ease, box-shadow 0.2s ease',
               }}
               styles={{ body: { padding: 32 } }}
               hoverable
@@ -100,20 +106,20 @@ function RechargePage() {
                 style={{
                   fontSize: 14,
                   fontWeight: 600,
-                  color: '#0066cc',
-                  letterSpacing: '-0.224px',
+                  color: '#86868B',
+                  fontFamily: appleFont,
                   marginBottom: 8,
                 }}
               >
                 {option.label}
               </p>
-              <p style={{ fontSize: 40, fontWeight: 600, color: '#1d1d1f', letterSpacing: 0, lineHeight: 1.1 }}>
+              <p style={{ fontSize: 44, fontWeight: 700, color: '#007AFF', fontFamily: appleFont, lineHeight: 1.1 }}>
                 {option.credits}
               </p>
-              <p style={{ color: '#7a7a7a', fontSize: 14, letterSpacing: '-0.224px', marginBottom: 16 }}>
+              <p style={{ color: '#86868B', fontSize: 14, fontFamily: appleFont, marginBottom: 16 }}>
                 积分
               </p>
-              <p style={{ fontSize: 21, fontWeight: 600, color: '#1d1d1f', letterSpacing: '0.231px' }}>
+              <p style={{ fontSize: 22, fontWeight: 700, color: '#1D1D1F', fontFamily: appleFont }}>
                 {option.price}
               </p>
             </Card>
@@ -123,24 +129,24 @@ function RechargePage() {
 
       <Card
         style={{
-          borderRadius: 18,
-          border: '1px solid #e0e0e0',
-          boxShadow: 'none',
+          borderRadius: 16,
+          border: 'none',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)',
         }}
         styles={{ body: { padding: 32 } }}
       >
         <h2
           style={{
-            fontSize: 21,
-            fontWeight: 600,
-            letterSpacing: '0.231px',
-            color: '#1d1d1f',
+            fontSize: 20,
+            fontWeight: 700,
+            fontFamily: appleFont,
+            color: '#1D1D1F',
             marginBottom: 8,
           }}
         >
           充值码兑换
         </h2>
-        <p style={{ color: '#7a7a7a', fontSize: 17, letterSpacing: '-0.374px', marginBottom: 24 }}>
+        <p style={{ color: '#86868B', fontSize: 15, fontFamily: appleFont, marginBottom: 24 }}>
           输入充值码，立即获得积分
         </p>
 
@@ -151,9 +157,9 @@ function RechargePage() {
             style={{ flex: 1 }}
           >
             <Input
-              prefix={<GiftOutlined style={{ color: '#7a7a7a' }} />}
+              prefix={<GiftOutlined style={{ color: '#86868B' }} />}
               placeholder="请输入充值码"
-              style={{ borderRadius: 11 }}
+              style={{ borderRadius: 8, fontFamily: appleFont }}
             />
           </Form.Item>
           <Form.Item>
@@ -163,9 +169,10 @@ function RechargePage() {
               loading={loading}
               style={{
                 height: 44,
-                fontWeight: 400,
-                fontSize: 17,
-                letterSpacing: '-0.374px',
+                fontWeight: 600,
+                fontSize: 15,
+                fontFamily: appleFont,
+                borderRadius: 8,
               }}
             >
               兑换

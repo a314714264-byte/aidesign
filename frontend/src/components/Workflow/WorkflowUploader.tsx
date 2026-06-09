@@ -72,7 +72,7 @@ function WorkflowUploader({ onUpload }: WorkflowUploaderProps) {
     <div style={{ maxWidth: 600, margin: '0 auto' }}>
       <Dragger {...uploadProps}>
         <p className="ant-upload-drag-icon">
-          <CloudUploadOutlined style={{ fontSize: 48, color: '#0066cc' }} />
+          <CloudUploadOutlined style={{ fontSize: 48, color: '#201d1d' }} />
         </p>
         <p style={{ fontSize: 16, fontWeight: 500, marginTop: 8 }}>
           拖拽 ComfyUI 工作流 JSON 文件到此处

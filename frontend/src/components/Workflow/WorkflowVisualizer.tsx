@@ -12,6 +12,8 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
+const appleFontFamily = "-apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans SC', sans-serif";
+
 interface ComfyUINodeData {
   label: string;
   classType: string;
@@ -25,22 +27,33 @@ function ComfyUINode({ data }: { data: ComfyUINodeData }) {
   const isInput = data.isInput;
   const isOutput = data.isOutput;
 
-  const borderColor = isInput
-    ? '#10b981'
+  const bg = isInput
+    ? '#E8F2FF'
     : isOutput
-    ? '#3b82f6'
-    : '#d1d5db';
+    ? '#E8F8EE'
+    : '#fff';
+  const borderColor = isInput
+    ? '#007AFF'
+    : isOutput
+    ? '#34C759'
+    : '#E5E5EA';
+  const labelColor = isInput
+    ? '#007AFF'
+    : isOutput
+    ? '#34C759'
+    : '#1D1D1F';
 
   return (
     <div
       style={{
-        padding: '8px 12px',
-        borderRadius: 8,
-        border: `2px solid ${borderColor}`,
-        background: '#fff',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
-        minWidth: 150,
+        padding: '10px 14px',
+        borderRadius: 12,
+        border: `1.5px solid ${borderColor}`,
+        background: bg,
+        boxShadow: '0 1px 4px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.03)',
+        minWidth: 160,
         fontSize: 12,
+        fontFamily: appleFontFamily,
       }}
     >
       {Array.from({ length: data.outputCount }).map((_, i) => (
@@ -49,13 +62,13 @@ function ComfyUINode({ data }: { data: ComfyUINodeData }) {
           type="source"
           position={Position.Right}
           id={`output_${i}`}
-          style={{ top: 16 + i * 14, width: 8, height: 8, background: '#9ca3af' }}
+          style={{ top: 16 + i * 14, width: 8, height: 8, background: borderColor, border: `2px solid ${bg}` }}
         />
       ))}
-      <div style={{ fontWeight: 600, textAlign: 'center', marginBottom: 2 }}>
+      <div style={{ fontWeight: 600, textAlign: 'center', marginBottom: 2, color: labelColor }}>
         {data.label}
       </div>
-      <div style={{ color: '#9ca3af', textAlign: 'center', fontSize: 10 }}>
+      <div style={{ color: '#86868B', textAlign: 'center', fontSize: 10 }}>
         {data.classType}
       </div>
       {data.inputFields.map((input, i) => (
@@ -64,7 +77,7 @@ function ComfyUINode({ data }: { data: ComfyUINodeData }) {
           type="target"
           position={Position.Left}
           id={input}
-          style={{ top: 16 + i * 14, width: 8, height: 8, background: '#9ca3af' }}
+          style={{ top: 16 + i * 14, width: 8, height: 8, background: borderColor, border: `2px solid ${bg}` }}
         />
       ))}
     </div>
@@ -146,7 +159,7 @@ function WorkflowVisualizer({ workflowJson }: WorkflowVisualizerProps) {
             sourceHandle: `output_${sourceIndex}`,
             targetHandle: fieldName,
             animated: true,
-            style: { stroke: '#94a3b8', strokeWidth: 1.5 },
+            style: { stroke: '#C7C7CC', strokeWidth: 1.5 },
           });
         }
       });
@@ -156,7 +169,14 @@ function WorkflowVisualizer({ workflowJson }: WorkflowVisualizerProps) {
   }, [workflowJson]);
 
   return (
-    <div style={{ height: 450, width: '100%', border: '1px solid #f0f0f0', borderRadius: 8 }}>
+    <div style={{
+      height: 450,
+      width: '100%',
+      border: '1px solid #F2F2F7',
+      borderRadius: 12,
+      overflow: 'hidden',
+      background: '#FAFAFA',
+    }}>
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -167,7 +187,10 @@ function WorkflowVisualizer({ workflowJson }: WorkflowVisualizerProps) {
       >
         <Background />
         <Controls />
-        <MiniMap />
+        <MiniMap
+          style={{ borderRadius: 8 }}
+          maskColor="rgba(250, 250, 250, 0.7)"
+        />
       </ReactFlow>
     </div>
   );

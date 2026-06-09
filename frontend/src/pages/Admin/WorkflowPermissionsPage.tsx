@@ -22,6 +22,13 @@ interface WorkflowItem {
   granted_at: string;
 }
 
+const appleCardStyle: React.CSSProperties = {
+  background: '#fff',
+  borderRadius: 16,
+  boxShadow: '0 2px 8px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)',
+  border: 'none',
+};
+
 function WorkflowPermissionsPage() {
   const [mode, setMode] = useState<'byUser' | 'byWorkflow'>('byUser');
   const [users, setUsers] = useState<UserItem[]>([]);
@@ -135,15 +142,35 @@ function WorkflowPermissionsPage() {
     }
   };
 
-  return (
-    <div>
-      <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 16 }}>权限分配</h2>
+  const modeButtonStyle = (active: boolean): React.CSSProperties => ({
+    borderRadius: 8,
+    fontWeight: active ? 600 : 400,
+    ...(active
+      ? { background: '#007AFF', borderColor: '#007AFF' }
+      : { background: '#fff', borderColor: '#D1D1D6', color: '#1D1D1F' }),
+  });
 
-      <Space style={{ marginBottom: 16 }}>
-        <Button type={mode === 'byUser' ? 'primary' : 'default'} icon={<UserOutlined />} onClick={() => setMode('byUser')}>
+  return (
+    <div style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans SC', sans-serif" }}>
+      <h2 style={{ fontSize: 28, fontWeight: 700, marginBottom: 24, color: '#1D1D1F', letterSpacing: -0.5 }}>
+        权限分配
+      </h2>
+
+      <Space style={{ marginBottom: 20 }}>
+        <Button
+          type={mode === 'byUser' ? 'primary' : 'default'}
+          icon={<UserOutlined />}
+          onClick={() => setMode('byUser')}
+          style={modeButtonStyle(mode === 'byUser')}
+        >
           按用户分配
         </Button>
-        <Button type={mode === 'byWorkflow' ? 'primary' : 'default'} icon={<PartitionOutlined />} onClick={() => setMode('byWorkflow')}>
+        <Button
+          type={mode === 'byWorkflow' ? 'primary' : 'default'}
+          icon={<PartitionOutlined />}
+          onClick={() => setMode('byWorkflow')}
+          style={modeButtonStyle(mode === 'byWorkflow')}
+        >
           按工作流分配
         </Button>
       </Space>
@@ -151,7 +178,11 @@ function WorkflowPermissionsPage() {
       {mode === 'byUser' && (
         <Row gutter={16}>
           <Col span={8}>
-            <Card title="选择用户" size="small" style={{ borderRadius: 8 }}>
+            <Card
+              title={<span style={{ fontWeight: 600, color: '#1D1D1F' }}>选择用户</span>}
+              size="small"
+              style={appleCardStyle}
+            >
               <Select
                 showSearch
                 style={{ width: '100%', marginBottom: 12 }}
@@ -163,7 +194,7 @@ function WorkflowPermissionsPage() {
               />
               {selectedUserId && (
                 <div>
-                  <Text strong style={{ display: 'block', marginBottom: 8 }}>添加工作流权限：</Text>
+                  <Text strong style={{ display: 'block', marginBottom: 8, color: '#1D1D1F' }}>添加工作流权限：</Text>
                   <Space.Compact style={{ width: '100%' }}>
                     <Select
                       style={{ flex: 1 }}
@@ -172,14 +203,25 @@ function WorkflowPermissionsPage() {
                       onChange={setGrantTargetId}
                       options={allWorkflows.map((w) => ({ label: w.name, value: w.id }))}
                     />
-                    <Button type="primary" icon={<PlusOutlined />} onClick={handleGrantWorkflowToUser}>授权</Button>
+                    <Button
+                      type="primary"
+                      icon={<PlusOutlined />}
+                      onClick={handleGrantWorkflowToUser}
+                      style={{ background: '#007AFF', borderColor: '#007AFF', borderRadius: 8 }}
+                    >
+                      授权
+                    </Button>
                   </Space.Compact>
                 </div>
               )}
             </Card>
           </Col>
           <Col span={16}>
-            <Card title="已授权工作流" size="small" style={{ borderRadius: 8 }}>
+            <Card
+              title={<span style={{ fontWeight: 600, color: '#1D1D1F' }}>已授权工作流</span>}
+              size="small"
+              style={appleCardStyle}
+            >
               <Table
                 dataSource={userWorkflows}
                 rowKey="permission_id"
@@ -190,14 +232,29 @@ function WorkflowPermissionsPage() {
                   { title: '工作流名称', dataIndex: 'name', key: 'name' },
                   {
                     title: '状态', dataIndex: 'status', key: 'status', width: 100,
-                    render: (s: string) => <Tag color={s === 'approved' ? 'success' : 'default'}>{s}</Tag>,
+                    render: (s: string) => (
+                      <span style={{
+                        display: 'inline-block',
+                        borderRadius: 20,
+                        padding: '2px 12px',
+                        fontSize: 13,
+                        fontWeight: 500,
+                        background: s === 'approved' ? '#D1FADF' : '#E8E8ED',
+                        color: s === 'approved' ? '#054F31' : '#6E6E73',
+                      }}>
+                        {s}
+                      </span>
+                    ),
                   },
-                  { title: '授权时间', dataIndex: 'granted_at', key: 'granted_at', width: 170, render: (v: string) => v ? new Date(v).toLocaleString('zh-CN') : '-' },
+                  {
+                    title: '授权时间', dataIndex: 'granted_at', key: 'granted_at', width: 170,
+                    render: (v: string) => <span style={{ color: '#86868B' }}>{v ? new Date(v).toLocaleString('zh-CN') : '-'}</span>,
+                  },
                   {
                     title: '操作', key: 'action', width: 80,
                     render: (_: unknown, record: WorkflowItem) => (
                       <Popconfirm title="确定撤销权限？" onConfirm={() => handleRevokeFromUser(record.workflow_id)}>
-                        <Button size="small" danger icon={<DeleteOutlined />}>撤销</Button>
+                        <Button size="small" danger icon={<DeleteOutlined />} style={{ borderRadius: 8 }}>撤销</Button>
                       </Popconfirm>
                     ),
                   },
@@ -211,7 +268,11 @@ function WorkflowPermissionsPage() {
       {mode === 'byWorkflow' && (
         <Row gutter={16}>
           <Col span={8}>
-            <Card title="选择工作流" size="small" style={{ borderRadius: 8 }}>
+            <Card
+              title={<span style={{ fontWeight: 600, color: '#1D1D1F' }}>选择工作流</span>}
+              size="small"
+              style={appleCardStyle}
+            >
               <Select
                 showSearch
                 style={{ width: '100%', marginBottom: 12 }}
@@ -223,21 +284,33 @@ function WorkflowPermissionsPage() {
               />
               {selectedWorkflowId && (
                 <div>
-                  <Text strong style={{ display: 'block', marginBottom: 8 }}>添加用户权限：</Text>
+                  <Text strong style={{ display: 'block', marginBottom: 8, color: '#1D1D1F' }}>添加用户权限：</Text>
                   <Space.Compact style={{ width: '100%' }}>
                     <Input
                       placeholder="输入用户ID"
                       value={grantTargetId}
                       onChange={(e) => setGrantTargetId(e.target.value)}
+                      style={{ borderRadius: 8 }}
                     />
-                    <Button type="primary" icon={<PlusOutlined />} onClick={handleGrantUserToWorkflow}>授权</Button>
+                    <Button
+                      type="primary"
+                      icon={<PlusOutlined />}
+                      onClick={handleGrantUserToWorkflow}
+                      style={{ background: '#007AFF', borderColor: '#007AFF', borderRadius: 8 }}
+                    >
+                      授权
+                    </Button>
                   </Space.Compact>
                 </div>
               )}
             </Card>
           </Col>
           <Col span={16}>
-            <Card title="已授权用户" size="small" style={{ borderRadius: 8 }}>
+            <Card
+              title={<span style={{ fontWeight: 600, color: '#1D1D1F' }}>已授权用户</span>}
+              size="small"
+              style={appleCardStyle}
+            >
               <Table
                 dataSource={grantedUsers}
                 rowKey="permission_id"
@@ -248,12 +321,15 @@ function WorkflowPermissionsPage() {
                   { title: '用户ID', dataIndex: 'user_id', key: 'user_id', ellipsis: true },
                   { title: '邮箱', dataIndex: 'email', key: 'email' },
                   { title: '昵称', dataIndex: 'nickname', key: 'nickname' },
-                  { title: '授权时间', dataIndex: 'granted_at', key: 'granted_at', width: 170, render: (v: string) => v ? new Date(v).toLocaleString('zh-CN') : '-' },
+                  {
+                    title: '授权时间', dataIndex: 'granted_at', key: 'granted_at', width: 170,
+                    render: (v: string) => <span style={{ color: '#86868B' }}>{v ? new Date(v).toLocaleString('zh-CN') : '-'}</span>,
+                  },
                   {
                     title: '操作', key: 'action', width: 80,
                     render: (_: unknown, record: typeof grantedUsers[0]) => (
                       <Popconfirm title="确定撤销权限？" onConfirm={() => handleRevokeFromWorkflow(record.user_id)}>
-                        <Button size="small" danger icon={<DeleteOutlined />}>撤销</Button>
+                        <Button size="small" danger icon={<DeleteOutlined />} style={{ borderRadius: 8 }}>撤销</Button>
                       </Popconfirm>
                     ),
                   },

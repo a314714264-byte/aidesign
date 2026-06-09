@@ -1,24 +1,22 @@
 from app.services.ai_provider.base import BaseAIProvider
-from app.services.ai_provider.doubao_image import DoubaoImageProvider
-from app.services.ai_provider.doubao_video import DoubaoVideoProvider
-from app.services.ai_provider.seedance_video import SeedanceVideoProvider
-from app.services.ai_provider.gemini_image import GeminiImageProvider
+from app.services.ai_provider.newapi_image import NewAPIImageProvider
+from app.services.ai_provider.newapi_video import NewAPIVideoProvider
 
 
 class AIProviderFactory:
     _provider_map = {
-        "openai_image": DoubaoImageProvider,
-        "openai_video": DoubaoVideoProvider,
-        "google_image": GeminiImageProvider,
-        "google_video": DoubaoVideoProvider,
-        "volcengine_image": DoubaoImageProvider,
-        "volcengine_video": SeedanceVideoProvider,
-        "doubao_image": DoubaoImageProvider,
-        "doubao_video": SeedanceVideoProvider,
-        "anthropic_image": DoubaoImageProvider,
-        "anthropic_video": DoubaoVideoProvider,
-        "deepseek_image": DoubaoImageProvider,
-        "deepseek_video": DoubaoVideoProvider,
+        "openai_image": NewAPIImageProvider,
+        "google_image": NewAPIImageProvider,
+        "volcengine_image": NewAPIImageProvider,
+        "doubao_image": NewAPIImageProvider,
+        "anthropic_image": NewAPIImageProvider,
+        "deepseek_image": NewAPIImageProvider,
+        "openai_video": NewAPIVideoProvider,
+        "google_video": NewAPIVideoProvider,
+        "volcengine_video": NewAPIVideoProvider,
+        "doubao_video": NewAPIVideoProvider,
+        "anthropic_video": NewAPIVideoProvider,
+        "deepseek_video": NewAPIVideoProvider,
     }
 
     @classmethod

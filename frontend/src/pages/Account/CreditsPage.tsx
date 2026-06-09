@@ -4,6 +4,8 @@ import { CreditCardOutlined } from '@ant-design/icons';
 import { getCreditLogs } from '@/api/user';
 import { useAuthStore } from '@/store/authStore';
 
+const appleFont = `-apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans SC', sans-serif`;
+
 function CreditsPage() {
   const { user } = useAuthStore();
   const { message } = App.useApp();
@@ -36,25 +38,26 @@ function CreditsPage() {
       key: 'reason',
       render: (reason: string) => {
         const config: Record<string, { color: string; label: string }> = {
-          register: { color: '#34c759', label: '注册赠送' },
-          admin_recharge: { color: '#0066cc', label: '管理员充值' },
-          generate: { color: '#ff3b30', label: '生成消费' },
-          generate_refund: { color: '#5856d6', label: '生成退款' },
-          daily_sign: { color: '#0066cc', label: '每日签到' },
-          workflow_generate: { color: '#ff3b30', label: '工作流消费' },
-          workflow_generate_refund: { color: '#5856d6', label: '工作流退款' },
+          register: { color: '#34C759', label: '注册赠送' },
+          admin_recharge: { color: '#007AFF', label: '管理员充值' },
+          generate: { color: '#FF3B30', label: '生成消费' },
+          generate_refund: { color: '#5856D6', label: '生成退款' },
+          daily_sign: { color: '#FF9500', label: '每日签到' },
+          workflow_generate: { color: '#FF3B30', label: '工作流消费' },
+          workflow_generate_refund: { color: '#5856D6', label: '工作流退款' },
         };
-        const item = config[reason] || { color: '#7a7a7a', label: reason };
+        const item = config[reason] || { color: '#86868B', label: reason };
         return (
           <Tag
             style={{
-              borderRadius: 9999,
+              borderRadius: 20,
               margin: 0,
               border: 'none',
               background: `${item.color}15`,
               color: item.color,
               fontSize: 13,
-              letterSpacing: '-0.12px',
+              fontFamily: appleFont,
+              padding: '2px 12px',
             }}
           >
             {item.label}
@@ -70,8 +73,9 @@ function CreditsPage() {
         <span
           style={{
             fontWeight: 600,
-            color: amount > 0 ? '#34c759' : '#ff3b30',
-            letterSpacing: '-0.224px',
+            color: amount > 0 ? '#34C759' : '#FF3B30',
+            fontFamily: appleFont,
+            fontSize: 15,
           }}
         >
           {amount > 0 ? '+' : ''}{amount}
@@ -89,7 +93,7 @@ function CreditsPage() {
       dataIndex: 'created_at',
       key: 'created_at',
       render: (date: string) => (
-        <span style={{ color: '#7a7a7a', fontSize: 14, letterSpacing: '-0.224px' }}>
+        <span style={{ color: '#86868B', fontSize: 14, fontFamily: appleFont }}>
           {new Date(date).toLocaleString('zh-CN')}
         </span>
       ),
@@ -97,17 +101,21 @@ function CreditsPage() {
   ];
 
   return (
-    <div className="page-container">
+    <div style={{ padding: '24px', background: '#F5F5F7', minHeight: '100%' }}>
       <div style={{ marginBottom: 32 }}>
-        <h1 className="section-title">积分明细</h1>
-        <p className="section-subtitle">查看你的积分变动记录</p>
+        <h1 style={{ fontFamily: appleFont, fontSize: 28, fontWeight: 700, color: '#1D1D1F', margin: 0 }}>
+          积分明细
+        </h1>
+        <p style={{ fontFamily: appleFont, fontSize: 15, color: '#86868B', marginTop: 4 }}>
+          查看你的积分变动记录
+        </p>
       </div>
 
       <Card
         style={{
-          borderRadius: 18,
-          border: '1px solid #e0e0e0',
-          boxShadow: 'none',
+          borderRadius: 16,
+          border: 'none',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)',
           marginBottom: 24,
         }}
         styles={{ body: { padding: 24 } }}
@@ -118,19 +126,19 @@ function CreditsPage() {
               width: 48,
               height: 48,
               borderRadius: 12,
-              background: '#0066cc15',
+              background: 'rgba(0,122,255,0.08)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <CreditCardOutlined style={{ fontSize: 24, color: '#0066cc' }} />
+            <CreditCardOutlined style={{ fontSize: 24, color: '#007AFF' }} />
           </div>
           <div>
-            <p style={{ color: '#7a7a7a', fontSize: 14, letterSpacing: '-0.224px', marginBottom: 2 }}>
+            <p style={{ color: '#86868B', fontSize: 14, fontFamily: appleFont, marginBottom: 2 }}>
               当前积分
             </p>
-            <p style={{ fontSize: 34, fontWeight: 600, color: '#0066cc', letterSpacing: '-0.374px', lineHeight: 1 }}>
+            <p style={{ fontSize: 36, fontWeight: 700, color: '#007AFF', fontFamily: appleFont, lineHeight: 1 }}>
               {user?.credits || 0}
             </p>
           </div>
@@ -139,9 +147,10 @@ function CreditsPage() {
 
       <Card
         style={{
-          borderRadius: 18,
-          border: '1px solid #e0e0e0',
-          boxShadow: 'none',
+          borderRadius: 16,
+          border: 'none',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)',
+          overflow: 'hidden',
         }}
         styles={{ body: { padding: 0 } }}
       >
@@ -157,7 +166,6 @@ function CreditsPage() {
             onChange: setPage,
             showSizeChanger: false,
           }}
-          style={{ borderRadius: 18, overflow: 'hidden' }}
         />
       </Card>
     </div>

@@ -5,6 +5,8 @@ import { getHistory } from '@/api/generate';
 import TaskCard from '@/components/TaskCard';
 import type { GenerationTask } from '@/types';
 
+const appleFont = `-apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans SC', sans-serif`;
+
 function GalleryPage() {
   const { message } = App.useApp();
   const [tasks, setTasks] = useState<GenerationTask[]>([]);
@@ -38,10 +40,14 @@ function GalleryPage() {
   };
 
   return (
-    <div className="page-container">
-      <div style={{ marginBottom: 20 }}>
-        <h1 className="section-title">我的作品</h1>
-        <p className="section-subtitle">查看和管理你的所有 AI 生成作品</p>
+    <div style={{ padding: '24px', background: '#F5F5F7', minHeight: '100%' }}>
+      <div style={{ marginBottom: 24 }}>
+        <h1 style={{ fontFamily: appleFont, fontSize: 28, fontWeight: 700, color: '#1D1D1F', margin: 0 }}>
+          我的作品
+        </h1>
+        <p style={{ fontFamily: appleFont, fontSize: 15, color: '#86868B', marginTop: 4 }}>
+          查看和管理你的所有 AI 生成作品
+        </p>
       </div>
 
       <div
@@ -56,7 +62,7 @@ function GalleryPage() {
         <Select
           placeholder="类型筛选"
           allowClear
-          style={{ width: 140 }}
+          style={{ width: 140, fontFamily: appleFont }}
           onChange={(val) => {
             setTypeFilter(val || '');
             setPage(1);
@@ -69,7 +75,7 @@ function GalleryPage() {
         <Select
           placeholder="状态筛选"
           allowClear
-          style={{ width: 140 }}
+          style={{ width: 140, fontFamily: appleFont }}
           onChange={(val) => {
             setStatusFilter(val || '');
             setPage(1);
@@ -89,14 +95,14 @@ function GalleryPage() {
         <div
           style={{
             background: '#ffffff',
-            border: '1px solid #e0e0e0',
-            borderRadius: 12,
-            padding: '48px 20px',
+            borderRadius: 16,
+            boxShadow: '0 2px 8px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)',
+            padding: '64px 20px',
             textAlign: 'center',
           }}
         >
-          <AppstoreOutlined style={{ fontSize: 32, color: '#d2d2d7', marginBottom: 16 }} />
-          <p style={{ color: '#7a7a7a', fontSize: 13, letterSpacing: '-0.1px' }}>
+          <AppstoreOutlined style={{ fontSize: 36, color: '#C7C7CC', marginBottom: 16 }} />
+          <p style={{ color: '#86868B', fontSize: 15, fontFamily: appleFont }}>
             还没有作品，去创作吧
           </p>
         </div>
@@ -111,7 +117,7 @@ function GalleryPage() {
           </Row>
 
           {total > 12 && (
-            <div style={{ textAlign: 'center', marginTop: 24 }}>
+            <div style={{ textAlign: 'center', marginTop: 32 }}>
               <Pagination
                 current={page}
                 total={total}

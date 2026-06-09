@@ -130,8 +130,19 @@ export interface AdminGeneration {
   result_urls?: string[];
   error_message?: string;
   cost_credits: number;
+  gallery_status?: string;
   created_at: string;
   completed_at?: string;
+}
+
+export async function setGalleryStatus(generationId: string, galleryStatus: string | null) {
+  const res = await client.put(`/admin/generations/${generationId}/gallery`, { gallery_status: galleryStatus });
+  return res.data;
+}
+
+export async function batchSetGalleryStatus(ids: string[], galleryStatus: string) {
+  const res = await client.put('/admin/generations/batch-gallery', { ids, gallery_status: galleryStatus });
+  return res.data;
 }
 
 /** 生成邀请码 */

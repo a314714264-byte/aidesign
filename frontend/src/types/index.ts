@@ -84,7 +84,7 @@ export interface ModelParam {
 
 // ==================== 生成任务 ====================
 
-export type TaskStatus = 'pending' | 'processing' | 'completed' | 'failed';
+export type TaskStatus = 'pending' | 'queued' | 'processing' | 'completed' | 'failed';
 
 export interface GenerationTask {
   id: string;
@@ -167,6 +167,16 @@ export interface AdminModel {
   description?: string;
   is_active: boolean;
   base_cost: number;
+  config: {
+    supported_params?: Record<string, ModelParamConfig>;
+    max_images?: number;
+    max_videos?: number;
+    max_prompt_length?: number;
+    max_negative_prompt_length?: number;
+    supported_modes?: string[];
+    max_duration?: number;
+    callback_url?: string;
+  };
   sort_order: number;
   created_at: string;
 }

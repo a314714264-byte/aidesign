@@ -12,8 +12,8 @@ from sqlalchemy import select
 from app.models import ApiKey, AIModel
 
 async def debug_generate():
-    API_KEY = "sk-0Abr65646COV0qYTOdBGSgD6FVDRtCo49JzisULJ8kwTF9Df"
-    BASE_URL = "https://ai.t8star.cn/volcv"
+    API_KEY = "your-api-key-here"
+    BASE_URL = "https://your-api-gateway.com"
 
     provider = DoubaoImageProvider()
     provider.model_id = "doubao-seedream-5-0-260128"

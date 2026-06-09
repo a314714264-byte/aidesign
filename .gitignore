@@ -1,5 +1,8 @@
 .env
 .env.local
+backend/.env
+backend/env.production
+backend/env.production.bak
 *.db
 *.db-journal
 *.db-wal
@@ -16,3 +19,7 @@ uploads/
 data/
 storage/
 .claude/
+.trae/
+tsc_output.txt
+*.tsbuildinfo
+desgin.md

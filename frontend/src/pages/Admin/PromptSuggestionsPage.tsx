@@ -13,6 +13,20 @@ import {
 const { Title, Paragraph } = Typography;
 const { TextArea } = Input;
 
+const appleCardStyle: React.CSSProperties = {
+  background: '#fff',
+  borderRadius: 16,
+  boxShadow: '0 2px 8px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)',
+  border: 'none',
+  padding: 24,
+};
+
+const typeColorMap: Record<string, { bg: string; color: string; label: string }> = {
+  image: { bg: '#D1E8FF', color: '#003C78', label: '图片' },
+  video: { bg: '#E8DEFF', color: '#3B1F7E', label: '视频' },
+  all: { bg: '#BCE4F6', color: '#003E5D', label: '通用' },
+};
+
 function PromptSuggestionsPage() {
   const [items, setItems] = useState<PromptSuggestion[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,13 +97,22 @@ function PromptSuggestionsPage() {
     setModalOpen(true);
   };
 
+  const filterButtonStyle = (active: boolean): React.CSSProperties => ({
+    borderRadius: 20,
+    fontWeight: active ? 600 : 400,
+    fontSize: 13,
+    ...(active
+      ? { background: '#007AFF', borderColor: '#007AFF', color: '#fff' }
+      : { background: '#F5F5F7', borderColor: 'transparent', color: '#1D1D1F' }),
+  });
+
   const columns = [
     {
       title: '标题',
       dataIndex: 'title',
       key: 'title',
       width: 160,
-      render: (title: string) => <span style={{ fontWeight: 500 }}>{title}</span>,
+      render: (title: string) => <span style={{ fontWeight: 600, color: '#1D1D1F' }}>{title}</span>,
     },
     {
       title: '提示词',
@@ -97,7 +120,7 @@ function PromptSuggestionsPage() {
       key: 'prompt',
       ellipsis: true,
       render: (prompt: string) => (
-        <span style={{ color: '#4B5563', fontSize: 13 }}>{prompt}</span>
+        <span style={{ color: '#6E6E73', fontSize: 13 }}>{prompt}</span>
       ),
     },
     {
@@ -106,13 +129,20 @@ function PromptSuggestionsPage() {
       key: 'type',
       width: 100,
       render: (type: string) => {
-        const map: Record<string, { color: string; label: string }> = {
-          image: { color: '#4F46E5', label: '图片' },
-          video: { color: '#7C3AED', label: '视频' },
-          all: { color: '#0891B2', label: '通用' },
-        };
-        const info = map[type] || { color: '#6B7280', label: type };
-        return <Tag color={info.color}>{info.label}</Tag>;
+        const info = typeColorMap[type] || { bg: '#E8E8ED', color: '#6E6E73', label: type };
+        return (
+          <span style={{
+            display: 'inline-block',
+            borderRadius: 20,
+            padding: '2px 12px',
+            fontSize: 13,
+            fontWeight: 500,
+            background: info.bg,
+            color: info.color,
+          }}>
+            {info.label}
+          </span>
+        );
       },
     },
     {
@@ -120,6 +150,7 @@ function PromptSuggestionsPage() {
       dataIndex: 'sort_order',
       key: 'sort_order',
       width: 70,
+      render: (v: number) => <span style={{ color: '#86868B' }}>{v}</span>,
     },
     {
       title: '状态',
@@ -127,7 +158,17 @@ function PromptSuggestionsPage() {
       key: 'is_active',
       width: 70,
       render: (isActive: boolean) => (
-        <Tag color={isActive ? '#10B981' : '#EF4444'}>{isActive ? '启用' : '禁用'}</Tag>
+        <span style={{
+          display: 'inline-block',
+          borderRadius: 20,
+          padding: '2px 12px',
+          fontSize: 13,
+          fontWeight: 500,
+          background: isActive ? '#D1FADF' : '#E8E8ED',
+          color: isActive ? '#054F31' : '#6E6E73',
+        }}>
+          {isActive ? '启用' : '禁用'}
+        </span>
       ),
     },
     {
@@ -136,7 +177,13 @@ function PromptSuggestionsPage() {
       width: 150,
       render: (_: unknown, record: PromptSuggestion) => (
         <Space size={4}>
-          <Button type="link" size="small" icon={<EditOutlined />} onClick={() => openEditModal(record)}>
+          <Button
+            type="link"
+            size="small"
+            icon={<EditOutlined />}
+            onClick={() => openEditModal(record)}
+            style={{ color: '#007AFF' }}
+          >
             编辑
           </Button>
           <Popconfirm title="确定删除该提示词推荐吗？" onConfirm={() => handleDelete(record.id)}>
@@ -150,28 +197,44 @@ function PromptSuggestionsPage() {
   ];
 
   return (
-    <div>
+    <div style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans SC', sans-serif" }}>
       <div style={{ marginBottom: 24 }}>
-        <Title level={3} style={{ marginBottom: 4 }}>
-          <BulbOutlined style={{ color: '#F59E0B', marginRight: 8 }} />
+        <Title level={3} style={{ marginBottom: 4, color: '#1D1D1F', fontWeight: 700 }}>
+          <BulbOutlined style={{ color: '#FF9500', marginRight: 8 }} />
           提示词推荐管理
         </Title>
-        <Paragraph style={{ color: '#6B7280' }}>
+        <Paragraph style={{ color: '#86868B', fontSize: 15 }}>
           管理用户端的提示词推荐，用户点击即可快速填入提示词
         </Paragraph>
       </div>
 
-      <Card style={{ borderRadius: 12 }}>
+      <div style={appleCardStyle}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <Space>
-            <Button type={typeFilter === '' ? 'primary' : 'default'} onClick={() => setTypeFilter('')}>全部</Button>
-            <Button type={typeFilter === 'image' ? 'primary' : 'default'} onClick={() => setTypeFilter('image')}>图片</Button>
-            <Button type={typeFilter === 'video' ? 'primary' : 'default'} onClick={() => setTypeFilter('video')}>视频</Button>
-            <Button type={typeFilter === 'all' ? 'primary' : 'default'} onClick={() => setTypeFilter('all')}>通用</Button>
+            <Button style={filterButtonStyle(typeFilter === '')} onClick={() => setTypeFilter('')}>全部</Button>
+            <Button style={filterButtonStyle(typeFilter === 'image')} onClick={() => setTypeFilter('image')}>图片</Button>
+            <Button style={filterButtonStyle(typeFilter === 'video')} onClick={() => setTypeFilter('video')}>视频</Button>
+            <Button style={filterButtonStyle(typeFilter === 'all')} onClick={() => setTypeFilter('all')}>通用</Button>
           </Space>
           <Space>
-            <Button icon={<ReloadOutlined />} onClick={fetchItems}>刷新</Button>
-            <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal} style={{ background: '#F59E0B', borderColor: '#F59E0B' }}>
+            <Button
+              icon={<ReloadOutlined />}
+              onClick={fetchItems}
+              style={{ borderRadius: 8, borderColor: '#D1D1D6' }}
+            >
+              刷新
+            </Button>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={openCreateModal}
+              style={{
+                background: '#007AFF',
+                borderColor: '#007AFF',
+                borderRadius: 8,
+                boxShadow: '0 1px 3px rgba(0,122,255,0.3)',
+              }}
+            >
               新增推荐
             </Button>
           </Space>
@@ -186,38 +249,57 @@ function PromptSuggestionsPage() {
           locale={{ emptyText: '暂无提示词推荐，点击「新增推荐」添加' }}
           scroll={{ x: 1000 }}
         />
-      </Card>
+      </div>
 
       <Modal
-        title={editingItem ? '编辑提示词推荐' : '新增提示词推荐'}
+        title={<span style={{ fontWeight: 600, color: '#1D1D1F', fontSize: 17 }}>{editingItem ? '编辑提示词推荐' : '新增提示词推荐'}</span>}
         open={modalOpen}
         onCancel={() => { setModalOpen(false); setEditingItem(null); form.resetFields(); }}
         onOk={() => form.submit()}
         confirmLoading={submitLoading}
         okText={editingItem ? '保存' : '创建'}
         cancelText="取消"
-        okButtonProps={{ style: { background: '#F59E0B', borderColor: '#F59E0B' } }}
         width={600}
+        styles={{ content: { borderRadius: 20, padding: 24 } }}
+        okButtonProps={{
+          style: {
+            background: '#007AFF',
+            borderColor: '#007AFF',
+            borderRadius: 8,
+            height: 40,
+            paddingInline: 24,
+            fontWeight: 600,
+          },
+        }}
+        cancelButtonProps={{ style: { borderRadius: 8, height: 40 } }}
       >
         <Form form={form} onFinish={handleSubmit} layout="vertical" style={{ marginTop: 16 }}>
-          <Form.Item name="title" label="标题" rules={[{ required: true, message: '请输入标题' }]}>
-            <Input placeholder="如：赛博朋克城市" maxLength={100} />
+          <Form.Item
+            name="title"
+            label={<span style={{ color: '#1D1D1F', fontWeight: 500 }}>标题</span>}
+            rules={[{ required: true, message: '请输入标题' }]}
+          >
+            <Input placeholder="如：赛博朋克城市" maxLength={100} style={{ borderRadius: 8 }} />
           </Form.Item>
-          <Form.Item name="prompt" label="提示词内容" rules={[{ required: true, message: '请输入提示词' }]}>
-            <TextArea placeholder="如：A futuristic cyberpunk cityscape at night, neon lights reflecting on wet streets..." rows={4} />
+          <Form.Item
+            name="prompt"
+            label={<span style={{ color: '#1D1D1F', fontWeight: 500 }}>提示词内容</span>}
+            rules={[{ required: true, message: '请输入提示词' }]}
+          >
+            <TextArea placeholder="如：A futuristic cyberpunk cityscape at night, neon lights reflecting on wet streets..." rows={4} style={{ borderRadius: 8 }} />
           </Form.Item>
           <Space style={{ width: '100%' }} size="large">
-            <Form.Item name="type" label="适用类型" rules={[{ required: true }]} style={{ width: 200 }}>
-              <Select style={{ width: '100%' }}>
+            <Form.Item name="type" label={<span style={{ color: '#1D1D1F', fontWeight: 500 }}>适用类型</span>} rules={[{ required: true }]} style={{ width: 200 }}>
+              <Select style={{ width: '100%', borderRadius: 8 }}>
                 <Select.Option value="image">图片生成</Select.Option>
                 <Select.Option value="video">视频生成</Select.Option>
                 <Select.Option value="all">通用</Select.Option>
               </Select>
             </Form.Item>
-            <Form.Item name="sort_order" label="排序（越小越靠前）" style={{ width: 200 }}>
-              <InputNumber min={0} style={{ width: '100%' }} />
+            <Form.Item name="sort_order" label={<span style={{ color: '#1D1D1F', fontWeight: 500 }}>排序（越小越靠前）</span>} style={{ width: 200 }}>
+              <InputNumber min={0} style={{ width: '100%', borderRadius: 8 }} />
             </Form.Item>
-            <Form.Item name="is_active" label="启用" valuePropName="checked" style={{ width: 100 }}>
+            <Form.Item name="is_active" label={<span style={{ color: '#1D1D1F', fontWeight: 500 }}>启用</span>} valuePropName="checked" style={{ width: 100 }}>
               <Switch />
             </Form.Item>
           </Space>

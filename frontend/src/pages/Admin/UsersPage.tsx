@@ -6,6 +6,9 @@ import { getAdminUsers, updateUserStatus, resetUserPassword, deleteUser } from '
 
 const { Title, Paragraph } = Typography;
 
+const APPLE_FONT = "-apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans SC', sans-serif";
+const CARD_SHADOW = '0 2px 8px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)';
+
 function UsersPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
@@ -157,7 +160,7 @@ function UsersPage() {
       dataIndex: 'id',
       key: 'id',
       width: 70,
-      render: (id: string) => <span style={{ fontSize: 12, color: '#9CA3AF' }}>{id.slice(0, 8)}</span>,
+      render: (id: string) => <span style={{ fontSize: 12, color: '#86868B' }}>{id.slice(0, 8)}</span>,
     },
     {
       title: '用户名',
@@ -166,8 +169,14 @@ function UsersPage() {
       width: 140,
       render: (name: string) => (
         <Space>
-          <UserOutlined style={{ color: '#4F46E5' }} />
-          <span style={{ fontWeight: 500 }}>{name}</span>
+          <div style={{
+            width: 28, height: 28, borderRadius: '50%',
+            background: 'rgba(0,122,255,0.1)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            <UserOutlined style={{ color: '#007AFF', fontSize: 13 }} />
+          </div>
+          <span style={{ fontWeight: 500, color: '#1D1D1F' }}>{name}</span>
         </Space>
       ),
     },
@@ -184,9 +193,17 @@ function UsersPage() {
       key: 'role',
       width: 80,
       render: (role: string) => (
-        <Tag color={role === 'admin' ? '#7C3AED' : '#4F46E5'}>
+        <span style={{
+          display: 'inline-block',
+          padding: '2px 10px',
+          borderRadius: 20,
+          fontSize: 12,
+          fontWeight: 500,
+          background: role === 'admin' ? 'rgba(88,86,214,0.1)' : 'rgba(0,122,255,0.1)',
+          color: role === 'admin' ? '#5856D6' : '#007AFF',
+        }}>
           {role === 'admin' ? '管理员' : '用户'}
-        </Tag>
+        </span>
       ),
     },
     {
@@ -194,7 +211,7 @@ function UsersPage() {
       dataIndex: 'credits',
       key: 'credits',
       width: 100,
-      render: (val: number) => <span style={{ fontWeight: 600 }}>{val}</span>,
+      render: (val: number) => <span style={{ fontWeight: 600, color: '#1D1D1F' }}>{val}</span>,
     },
     {
       title: '状态',
@@ -202,9 +219,17 @@ function UsersPage() {
       key: 'status',
       width: 80,
       render: (status: string) => (
-        <Tag color={status === 'active' ? '#10B981' : '#EF4444'}>
+        <span style={{
+          display: 'inline-block',
+          padding: '2px 10px',
+          borderRadius: 20,
+          fontSize: 12,
+          fontWeight: 500,
+          background: status === 'active' ? 'rgba(52,199,89,0.1)' : 'rgba(255,59,48,0.1)',
+          color: status === 'active' ? '#34C759' : '#FF3B30',
+        }}>
           {status === 'active' ? '正常' : '禁用'}
-        </Tag>
+        </span>
       ),
     },
     {
@@ -225,6 +250,7 @@ function UsersPage() {
             size="small"
             icon={<EditOutlined />}
             onClick={() => openEditModal(record)}
+            style={{ color: '#007AFF' }}
           >
             编辑
           </Button>
@@ -233,6 +259,7 @@ function UsersPage() {
             size="small"
             icon={<KeyOutlined />}
             onClick={() => openPasswordModal(record)}
+            style={{ color: '#007AFF' }}
           >
             改密
           </Button>
@@ -265,11 +292,11 @@ function UsersPage() {
   return (
     <div>
       <div style={{ marginBottom: 24 }}>
-        <Title level={3} style={{ marginBottom: 4 }}>用户管理</Title>
-        <Paragraph style={{ color: '#6B7280' }}>管理平台注册用户</Paragraph>
+        <Title level={3} style={{ marginBottom: 4, fontFamily: APPLE_FONT, color: '#1D1D1F' }}>用户管理</Title>
+        <Paragraph style={{ color: '#86868B', fontFamily: APPLE_FONT }}>管理平台注册用户</Paragraph>
       </div>
 
-      <Card style={{ borderRadius: 12 }}>
+      <Card style={{ borderRadius: 16, boxShadow: CARD_SHADOW, border: 'none' }} styles={{ body: { padding: 24 } }}>
         <div
           style={{
             display: 'flex',
@@ -280,13 +307,17 @@ function UsersPage() {
         >
           <Input
             placeholder="搜索用户名或邮箱"
-            prefix={<SearchOutlined />}
+            prefix={<SearchOutlined style={{ color: '#86868B' }} />}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{ width: 300, borderRadius: 8 }}
+            style={{ width: 300, borderRadius: 8, background: '#F5F5F7', border: '1px solid #E5E5EA' }}
             allowClear
           />
-          <Button icon={<ReloadOutlined />} onClick={fetchUsers}>
+          <Button
+            icon={<ReloadOutlined />}
+            onClick={fetchUsers}
+            style={{ borderRadius: 8 }}
+          >
             刷新
           </Button>
         </div>
@@ -313,14 +344,14 @@ function UsersPage() {
       </Card>
 
       <Modal
-        title={`编辑用户 - ${editingUser?.username || ''}`}
+        title={<span style={{ fontFamily: APPLE_FONT, fontWeight: 600 }}>编辑用户 - {editingUser?.username || ''}</span>}
         open={editModalOpen}
         onCancel={() => { setEditModalOpen(false); setEditingUser(null); }}
         onOk={() => editForm.submit()}
         okText="保存"
         cancelText="取消"
         confirmLoading={editSubmitting}
-        okButtonProps={{ style: { background: '#4F46E5', borderColor: '#4F46E5' } }}
+        styles={{ content: { borderRadius: 20 } }}
       >
         <Form form={editForm} onFinish={handleEditSubmit} layout="vertical" style={{ marginTop: 16 }}>
           <Form.Item
@@ -328,7 +359,7 @@ function UsersPage() {
             label="用户名"
             rules={[{ required: true, message: '请输入用户名' }]}
           >
-            <Input placeholder="请输入用户名" />
+            <Input placeholder="请输入用户名" style={{ borderRadius: 8 }} />
           </Form.Item>
           <Form.Item
             name="email"
@@ -338,7 +369,7 @@ function UsersPage() {
               { type: 'email', message: '请输入有效的邮箱地址' },
             ]}
           >
-            <Input placeholder="请输入邮箱" />
+            <Input placeholder="请输入邮箱" style={{ borderRadius: 8 }} />
           </Form.Item>
           <Form.Item
             name="role"
@@ -368,7 +399,7 @@ function UsersPage() {
       </Modal>
 
       <Modal
-        title={`重置密码 - ${editingUser?.username || ''}`}
+        title={<span style={{ fontFamily: APPLE_FONT, fontWeight: 600 }}>重置密码 - {editingUser?.username || ''}</span>}
         open={passwordModalOpen}
         onCancel={() => { setPasswordModalOpen(false); setEditingUser(null); }}
         onOk={() => passwordForm.submit()}
@@ -376,6 +407,7 @@ function UsersPage() {
         cancelText="取消"
         confirmLoading={passwordSubmitting}
         okButtonProps={{ danger: true }}
+        styles={{ content: { borderRadius: 20 } }}
       >
         <Form form={passwordForm} onFinish={handlePasswordSubmit} layout="vertical" style={{ marginTop: 16 }}>
           <Form.Item
@@ -395,7 +427,7 @@ function UsersPage() {
               },
             ]}
           >
-            <Input.Password placeholder="请输入新密码" />
+            <Input.Password placeholder="请输入新密码" style={{ borderRadius: 8 }} />
           </Form.Item>
           <Form.Item
             name="confirmPassword"
@@ -413,7 +445,7 @@ function UsersPage() {
               }),
             ]}
           >
-            <Input.Password placeholder="请再次输入新密码" />
+            <Input.Password placeholder="请再次输入新密码" style={{ borderRadius: 8 }} />
           </Form.Item>
         </Form>
       </Modal>

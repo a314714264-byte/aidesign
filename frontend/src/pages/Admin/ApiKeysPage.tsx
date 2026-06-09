@@ -21,6 +21,9 @@ import { getModelList } from '@/api/models';
 
 const { Title, Paragraph, Text } = Typography;
 
+const APPLE_FONT = "-apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans SC', sans-serif";
+const CARD_SHADOW = '0 2px 8px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)';
+
 function ApiKeysPage() {
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
   const [models, setModels] = useState<Model[]>([]);
@@ -143,7 +146,7 @@ function ApiKeysPage() {
       dataIndex: 'model_name',
       key: 'model_name',
       width: 160,
-      render: (name: string) => <span style={{ fontWeight: 500 }}>{name || '-'}</span>,
+      render: (name: string) => <span style={{ fontWeight: 500, color: '#1D1D1F' }}>{name || '-'}</span>,
     },
     {
       title: 'API Key',
@@ -151,7 +154,19 @@ function ApiKeysPage() {
       key: 'masked_key',
       width: 200,
       render: (key: string) => (
-        <Text code style={{ fontSize: 12 }}>{key}</Text>
+        <span style={{
+          display: 'inline-block',
+          padding: '2px 12px',
+          borderRadius: 20,
+          fontSize: 12,
+          fontWeight: 500,
+          background: '#F5F5F7',
+          color: '#1D1D1F',
+          fontFamily: APPLE_FONT,
+          letterSpacing: 0.5,
+        }}>
+          {key}
+        </span>
       ),
     },
     {
@@ -160,9 +175,17 @@ function ApiKeysPage() {
       key: 'is_active',
       width: 80,
       render: (isActive: boolean) => (
-        <Tag color={isActive ? '#10B981' : '#EF4444'}>
+        <span style={{
+          display: 'inline-block',
+          padding: '2px 10px',
+          borderRadius: 20,
+          fontSize: 12,
+          fontWeight: 500,
+          background: isActive ? 'rgba(52,199,89,0.1)' : 'rgba(255,59,48,0.1)',
+          color: isActive ? '#34C759' : '#FF3B30',
+        }}>
           {isActive ? '启用' : '禁用'}
-        </Tag>
+        </span>
       ),
     },
     {
@@ -183,6 +206,7 @@ function ApiKeysPage() {
             size="small"
             icon={<EditOutlined />}
             onClick={() => openEditModal(record)}
+            style={{ color: '#007AFF' }}
           >
             编辑
           </Button>
@@ -210,14 +234,14 @@ function ApiKeysPage() {
   return (
     <div>
       <div style={{ marginBottom: 24 }}>
-        <Title level={3} style={{ marginBottom: 4 }}>
-          <KeyOutlined style={{ color: '#4F46E5', marginRight: 8 }} />
+        <Title level={3} style={{ marginBottom: 4, fontFamily: APPLE_FONT, color: '#1D1D1F' }}>
+          <KeyOutlined style={{ color: '#007AFF', marginRight: 8 }} />
           API Key 管理
         </Title>
-        <Paragraph style={{ color: '#6B7280' }}>管理各模型的 API 访问密钥，支持创建、编辑、替换和删除</Paragraph>
+        <Paragraph style={{ color: '#86868B', fontFamily: APPLE_FONT }}>管理各模型的 API 访问密钥，支持创建、编辑、替换和删除</Paragraph>
       </div>
 
-      <Card style={{ borderRadius: 12 }}>
+      <Card style={{ borderRadius: 16, boxShadow: CARD_SHADOW, border: 'none' }} styles={{ body: { padding: 24 } }}>
         <div
           style={{
             display: 'flex',
@@ -226,16 +250,16 @@ function ApiKeysPage() {
             marginBottom: 16,
           }}
         >
-          <Text type="secondary">共 {total} 个 API Key</Text>
+          <Text type="secondary" style={{ fontFamily: APPLE_FONT }}>共 {total} 个 API Key</Text>
           <Space>
-            <Button icon={<ReloadOutlined />} onClick={fetchApiKeys}>
+            <Button icon={<ReloadOutlined />} onClick={fetchApiKeys} style={{ borderRadius: 8 }}>
               刷新
             </Button>
             <Button
               type="primary"
               icon={<PlusOutlined />}
               onClick={() => setAddModalOpen(true)}
-              style={{ background: '#4F46E5', borderColor: '#4F46E5' }}
+              style={{ borderRadius: 8 }}
             >
               创建 API Key
             </Button>
@@ -264,7 +288,7 @@ function ApiKeysPage() {
       </Card>
 
       <Modal
-        title="创建 API Key"
+        title={<span style={{ fontFamily: APPLE_FONT, fontWeight: 600 }}>创建 API Key</span>}
         open={addModalOpen}
         onCancel={() => {
           setAddModalOpen(false);
@@ -274,7 +298,7 @@ function ApiKeysPage() {
         confirmLoading={submitLoading}
         okText="创建"
         cancelText="取消"
-        okButtonProps={{ style: { background: '#4F46E5', borderColor: '#4F46E5' } }}
+        styles={{ content: { borderRadius: 20 } }}
       >
         <Form form={addForm} onFinish={handleCreate} layout="vertical">
           <Form.Item
@@ -290,9 +314,17 @@ function ApiKeysPage() {
               {models.map((model) => (
                 <Select.Option key={model.id} value={model.id}>
                   <Space>
-                    <Tag color={model.type === 'image' ? '#4F46E5' : '#7C3AED'}>
+                    <span style={{
+                      display: 'inline-block',
+                      padding: '1px 8px',
+                      borderRadius: 20,
+                      fontSize: 11,
+                      fontWeight: 500,
+                      background: model.type === 'image' ? 'rgba(0,122,255,0.1)' : 'rgba(88,86,214,0.1)',
+                      color: model.type === 'image' ? '#007AFF' : '#5856D6',
+                    }}>
                       {model.type === 'image' ? '图片' : '视频'}
-                    </Tag>
+                    </span>
                     <span>{model.name}</span>
                   </Space>
                 </Select.Option>
@@ -310,7 +342,7 @@ function ApiKeysPage() {
       </Modal>
 
       <Modal
-        title="编辑 API Key"
+        title={<span style={{ fontFamily: APPLE_FONT, fontWeight: 600 }}>编辑 API Key</span>}
         open={editModalOpen}
         onCancel={() => {
           setEditModalOpen(false);
@@ -321,9 +353,9 @@ function ApiKeysPage() {
         confirmLoading={submitLoading}
         okText="保存"
         cancelText="取消"
-        okButtonProps={{ style: { background: '#4F46E5', borderColor: '#4F46E5' } }}
+        styles={{ content: { borderRadius: 20 } }}
       >
-        <div style={{ marginBottom: 16, padding: '8px 12px', background: '#F0F9FF', borderRadius: 8, fontSize: 13, color: '#0369A1' }}>
+        <div style={{ marginBottom: 16, padding: '10px 14px', background: 'rgba(0,122,255,0.06)', borderRadius: 12, fontSize: 13, color: '#007AFF', fontFamily: APPLE_FONT }}>
           当前 Key：{editingKey?.masked_key}
         </div>
         <Form form={editForm} onFinish={handleEdit} layout="vertical">
@@ -340,9 +372,17 @@ function ApiKeysPage() {
               {models.map((model) => (
                 <Select.Option key={model.id} value={model.id}>
                   <Space>
-                    <Tag color={model.type === 'image' ? '#4F46E5' : '#7C3AED'}>
+                    <span style={{
+                      display: 'inline-block',
+                      padding: '1px 8px',
+                      borderRadius: 20,
+                      fontSize: 11,
+                      fontWeight: 500,
+                      background: model.type === 'image' ? 'rgba(0,122,255,0.1)' : 'rgba(88,86,214,0.1)',
+                      color: model.type === 'image' ? '#007AFF' : '#5856D6',
+                    }}>
                       {model.type === 'image' ? '图片' : '视频'}
-                    </Tag>
+                    </span>
                     <span>{model.name}</span>
                   </Space>
                 </Select.Option>

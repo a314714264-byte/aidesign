@@ -34,7 +34,7 @@ docker compose down             # Stop all services
 - User frontend: port `4000` → nginx port 80
 - Admin frontend: port `4001` → nginx port 81
 - Backend: internal only (port 8000), accessed via nginx reverse proxy
-- Env config: `backend/.env.production` (loaded via `env_file` in docker-compose.yml)
+- Env config: `backend/env.production` (loaded via `env_file` in docker-compose.yml, NOT `.env.production` to avoid hidden file issues on NAS)
 - Data persisted in Docker named volumes: `ai-creative-data`, `ai-creative-uploads`, `ai-creative-results`
 
 ### Access Points (dev)
@@ -54,7 +54,7 @@ docker compose down             # Stop all services
 ### Backend Stack
 - **FastAPI** with async SQLAlchemy (aiosqlite for SQLite)
 - No Redis/Celery — async tasks via `asyncio.create_task()`
-- All AI model calls go through `settings.AI_API_BASE_URL` proxy
+- All AI model calls go through NewAPI gateway (configurable via admin UI or `settings.AI_API_BASE_URL`)
 - SQLite WAL mode for concurrent reads
 - API Key encryption: AES-GCM via `MASTER_KEY`
 
@@ -77,12 +77,37 @@ docker compose down             # Stop all services
 - Upload limits: images 30MB (`/upload/image`), videos 100MB (`/upload/video`); no audio upload endpoint — audio uses URL input only
 
 ### AI Provider Factory (`backend/app/services/ai_provider/factory.py`)
-Maps `{provider}_{type}` to concrete providers:
-- `openai_image` / `volcengine_image` / `doubao_image` / `anthropic_image` / `deepseek_image` → `DoubaoImageProvider`
-- `google_image` → `GeminiImageProvider`
-- `openai_video` / `google_video` / `anthropic_video` / `deepseek_video` → `DoubaoVideoProvider` (handles veo models, uses `/v2/videos/generations`)
-- `volcengine_video` / `doubao_video` → `SeedanceVideoProvider` (handles seedance models, uses `/v2/videos/generations` with duration/resolution/ratio/watermark/seed)
+All image/video providers unified through NewAPI gateway:
+- `*_image` providers → `NewAPIImageProvider` (all use `POST {base_url}/v1/images/generations`)
+- `*_video` providers → `NewAPIVideoProvider` (submit + query via same endpoint, query uses `{model}-query` suffix)
 - `*_chat` providers → `ChatProvider`
+
+### NewAPI Configuration (Admin UI)
+- **API Base URL**: stored in `SystemConfig` table key `ai_api_base_url`, fallback to `settings.AI_API_BASE_URL` env var
+- **Global API Key**: stored in `SystemConfig` table key `ai_api_key`, AES-GCM encrypted (format: `encrypted:iv`), displayed as masked value
+- **Priority**: Global API Key > per-model API Key; DB config > env var
+- **Admin UI**: System Settings page → "NewAPI 服务配置" card
+- **Whitelist**: `ALLOWED_CONFIG_KEYS = {"comfyui_url", "ai_api_base_url", "ai_api_key"}` in admin.py
+- **Sensitive keys**: `SENSITIVE_CONFIG_KEYS = {"ai_api_key"}` — GET returns masked, PUT encrypts before storage
+
+### Model Credit Configuration (Admin UI)
+- **Admin UI**: Models page → "积分" button per model → edit modal
+- **Base cost**: `AIModel.base_cost` (起步价)
+- **Per-option cost**: `AIModel.config.supported_params.{param}.options[].cost`
+- **Formula**: `final_cost = max(base_cost, max(selected_option_costs))`
+- **Backend API**: `PUT /admin/models/{id}` with `{ base_cost, config }` body
+- **`ModelListItem` schema** includes `config` field for admin list endpoint
+
+### Upload File Serving
+- Image/video file serving endpoints (`/api/v1/upload/files/images/{filename}`, `/api/v1/upload/files/videos/{filename}`) do NOT require authentication — `<img>` tags cannot send Authorization headers
+- Filename validation: must match `^[a-f0-9]{32}$` (UUID hex format only) — prevents path traversal
+- Upload endpoints still require authentication
+- Files served with `Cache-Control: public, max-age=86400` and `X-Content-Type-Options: nosniff`
+
+### Database Backup & Restore
+- Export: ZIP archive containing SQLite `conn.backup()` dump + all uploaded files from `uploads/images/` and `uploads/videos/`
+- Import: supports both `.zip` (new format, restores DB + files) and `.db` (legacy, DB only); validates required tables before overwrite
+- Admin UI: System Settings page → "数据库备份与恢复" card
 
 ### Frontend State Management
 - **Zustand** stores: `authStore.ts` (JWT + user), `generateStore.ts` (task polling), `workflowStore.ts`
@@ -113,14 +138,16 @@ Maps `{provider}_{type}` to concrete providers:
 - **Image generation quantity**: fixed to 1 image per request (no "n" parameter exposed to users)
 - **threading.Lock in async**: do NOT use `threading.Lock` in hot-path async code (e.g., `decode_token`). Only use locks for write operations; reads on `dict` are safe under CPython GIL
 - **Pydantic model attribute access**: always use dot notation (`request.status`), never `.get()` — Pydantic v2 models don't have `.get()` and will raise `AttributeError`
+- **No BOM in Python files**: never write Python files with UTF-8 BOM (U+FEFF / bytes `EF BB BF`) — causes `SyntaxError: invalid non-printable character U+FEFF` in Python. Always save as UTF-8 without BOM.
+- **Image URL handling in frontend**: params may contain full URLs like `http://127.0.0.1:8000/api/v1/upload/files/...` — use `toRelativeUrl()` to convert to `/api/v1/upload/files/...` for Vite proxy compatibility. Use `shouldRenderAsImage(key, val)` to determine if a param value should render as `<Image>` instead of text.
 
 ## Configuration
 
-Backend settings via `backend/.env` (dev) or `backend/.env.production` (Docker), loaded by Pydantic Settings. Key variables:
+Backend settings via `backend/.env` (dev) or `backend/env.production` (Docker), loaded by Pydantic Settings. Key variables:
 - `DATABASE_URL` — SQLite default, supports PostgreSQL
 - `JWT_SECRET_KEY`, `MASTER_KEY` — must be set in production
-- `AI_API_BASE_URL` — AI API gateway endpoint
-- `ADMIN_USERNAME/EMAIL/PASSWORD` — admin seed credentials (default: 15705964029 / Hy970623)
+- `AI_API_BASE_URL` — AI API gateway endpoint (can be overridden via admin UI SystemConfig)
+- `ADMIN_USERNAME/EMAIL/PASSWORD` — admin seed credentials (configured via environment variables)
 - `COMFYUI_URL` — ComfyUI server for workflows
 - `CORS_ORIGINS` — set to `*` in Docker for NAS deployment
 - Dev mode auto-fills missing secrets with warning logs
@@ -132,3 +159,4 @@ Backend settings via `backend/.env` (dev) or `backend/.env.production` (Docker),
 - Auto-migration: `init_db()` creates tables + handles schema additions (e.g., `generations.metadata`)
 - Seed data in `lifespan()`: admin user + AI model configs
 - Primary keys: UUID strings (36 chars)
+- `SystemConfig` table stores runtime-configurable settings (key-value pairs), used by admin UI for NewAPI URL/Key, ComfyUI URL, etc.

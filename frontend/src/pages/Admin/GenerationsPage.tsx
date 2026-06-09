@@ -1,18 +1,122 @@
 import { useState, useEffect } from 'react';
 import {
-  Card, Table, Typography, Tag, Input, Select, Space, App, Image, Pagination, Tooltip, Modal, Descriptions, Button,
+  Card, Table, Typography, Tag, Input, Select, Space, App, Image, Pagination, Tooltip, Modal, Descriptions, Button, Dropdown,
 } from 'antd';
-import { SearchOutlined, PictureOutlined, VideoCameraOutlined, ExpandOutlined } from '@ant-design/icons';
-import { getAdminGenerations, type AdminGeneration } from '@/api/admin';
+import { SearchOutlined, PictureOutlined, VideoCameraOutlined, ExpandOutlined, StarOutlined } from '@ant-design/icons';
+import { getAdminGenerations, setGalleryStatus, batchSetGalleryStatus, type AdminGeneration } from '@/api/admin';
+import client from '@/api/client';
 
 const { Title, Paragraph, Text } = Typography;
 
-const statusConfig: Record<string, { color: string; text: string }> = {
-  pending: { color: 'default', text: '排队中' },
-  processing: { color: 'processing', text: '生成中' },
-  completed: { color: 'success', text: '已完成' },
-  failed: { color: 'error', text: '失败' },
+const APPLE_FONT = "-apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans SC', sans-serif";
+const CARD_SHADOW = '0 2px 8px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)';
+
+const statusPillConfig: Record<string, { bg: string; color: string; text: string }> = {
+  pending: { bg: 'rgba(134,134,139,0.1)', color: '#86868B', text: '准备中' },
+  queued: { bg: 'rgba(0,122,255,0.1)', color: '#007AFF', text: '排队中' },
+  processing: { bg: 'rgba(0,122,255,0.1)', color: '#007AFF', text: '生成中' },
+  completed: { bg: 'rgba(52,199,89,0.1)', color: '#34C759', text: '已完成' },
+  failed: { bg: 'rgba(255,59,48,0.1)', color: '#FF3B30', text: '失败' },
 };
+
+const galleryConfig: Record<string, { bg: string; color: string; text: string }> = {
+  featured: { bg: 'rgba(255,149,0,0.1)', color: '#FF9F0A', text: '精选' },
+  excellent: { bg: 'rgba(88,86,214,0.1)', color: '#5856D6', text: '优秀' },
+  good: { bg: 'rgba(0,122,255,0.1)', color: '#007AFF', text: '良好' },
+};
+
+const IMAGE_PARAM_KEYS = new Set(['images', 'image', 'reference_image', 'reference_images']);
+
+function looksLikeImageUrl(val: string): boolean {
+  if (val.startsWith('/api/v1/upload/files/')) return true;
+  if (val.startsWith('data:image/')) return true;
+  try {
+    const url = new URL(val);
+    return url.pathname.startsWith('/api/v1/upload/files/');
+  } catch {
+    return false;
+  }
+}
+
+function isImageUrl(val: unknown): val is string {
+  if (typeof val !== 'string') return false;
+  return looksLikeImageUrl(val);
+}
+
+function isImageUrlArray(val: unknown): val is string[] {
+  if (!Array.isArray(val)) return false;
+  return val.length > 0 && val.every(v => typeof v === 'string' && looksLikeImageUrl(v));
+}
+
+function shouldRenderAsImage(key: string, val: unknown): boolean {
+  if (IMAGE_PARAM_KEYS.has(key) && (isImageUrl(val) || isImageUrlArray(val))) return true;
+  return isImageUrlArray(val);
+}
+
+function toRelativeUrl(url: string): string {
+  if (url.startsWith('/api/v1/upload/files/')) return url;
+  if (url.startsWith('data:')) return url;
+  try {
+    const parsed = new URL(url);
+    return parsed.pathname;
+  } catch {
+    return url;
+  }
+}
+
+function StatusPill({ status }: { status: string }) {
+  const c = statusPillConfig[status] || { bg: 'rgba(134,134,139,0.1)', color: '#86868B', text: status };
+  return (
+    <span style={{
+      display: 'inline-block',
+      padding: '2px 10px',
+      borderRadius: 20,
+      fontSize: 12,
+      fontWeight: 500,
+      background: c.bg,
+      color: c.color,
+    }}>
+      {c.text}
+    </span>
+  );
+}
+
+function TypePill({ type }: { type: string }) {
+  return (
+    <span style={{
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 4,
+      padding: '2px 10px',
+      borderRadius: 20,
+      fontSize: 12,
+      fontWeight: 500,
+      background: type === 'image' ? 'rgba(0,122,255,0.1)' : 'rgba(88,86,214,0.1)',
+      color: type === 'image' ? '#007AFF' : '#5856D6',
+    }}>
+      {type === 'image' ? <PictureOutlined style={{ fontSize: 11 }} /> : <VideoCameraOutlined style={{ fontSize: 11 }} />}
+      {type === 'image' ? '图片' : '视频'}
+    </span>
+  );
+}
+
+function ParamValue({ val }: { val: unknown }) {
+  if (isImageUrlArray(val)) {
+    return (
+      <Image.PreviewGroup>
+        <div style={{ display: 'inline-flex', gap: 4 }}>
+          {val.map((url, i) => (
+            <Image key={i} src={toRelativeUrl(url)} width={32} height={32} style={{ borderRadius: 8, objectFit: 'cover' }} preview={{ src: toRelativeUrl(url) }} />
+          ))}
+        </div>
+      </Image.PreviewGroup>
+    );
+  }
+  if (isImageUrl(val)) {
+    return <Image src={toRelativeUrl(val)} width={32} height={32} style={{ borderRadius: 8, objectFit: 'cover' }} preview={{ src: toRelativeUrl(val) }} />;
+  }
+  return <span>{String(val)}</span>;
+}
 
 function GenerationsPage() {
   const [data, setData] = useState<AdminGeneration[]>([]);
@@ -24,6 +128,7 @@ function GenerationsPage() {
   const [typeFilter, setTypeFilter] = useState<string | undefined>(undefined);
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
   const [detailRecord, setDetailRecord] = useState<AdminGeneration | null>(null);
+  const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const { message } = App.useApp();
 
   useEffect(() => {
@@ -55,21 +160,92 @@ function GenerationsPage() {
     fetchData(val);
   };
 
+  const handleBatchGallery = async (level: string) => {
+    if (selectedRowKeys.length === 0) {
+      message.warning('请先勾选记录');
+      return;
+    }
+    try {
+      const res = await batchSetGalleryStatus(selectedRowKeys as string[], level);
+      message.success(res.message);
+      setSelectedRowKeys([]);
+      fetchData();
+    } catch {
+      message.error('操作失败');
+    }
+  };
+
+  const handleSingleGallery = async (id: string, level: string | null) => {
+    try {
+      const res = await setGalleryStatus(id, level);
+      message.success(res.message);
+      fetchData();
+    } catch {
+      message.error('操作失败');
+    }
+  };
+
   const renderParams = (params: Record<string, unknown>) => {
     if (!params || Object.keys(params).length === 0) return <Text type="secondary">无</Text>;
     const entries = Object.entries(params);
+    const displayEntries = entries.filter(([, val]) => !shouldRenderAsImage('', val));
+    const imageEntries = entries.filter(([key, val]) => shouldRenderAsImage(key, val));
+
     return (
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-        {entries.slice(0, 4).map(([key, val]) => (
-          <Tag key={key} style={{ fontSize: 11, margin: 0 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
+        {displayEntries.slice(0, 4).map(([key, val]) => (
+          <Tag key={key} style={{ fontSize: 11, margin: 0, borderRadius: 12, background: '#F5F5F7', border: 'none', color: '#1D1D1F' }}>
             {key}: {String(val)}
           </Tag>
         ))}
-        {entries.length > 4 && (
-          <Tooltip title={entries.slice(4).map(([k, v]) => `${k}: ${String(v)}`).join(', ')}>
-            <Tag style={{ fontSize: 11, margin: 0 }}>+{entries.length - 4}</Tag>
+        {displayEntries.length > 4 && (
+          <Tooltip title={displayEntries.slice(4).map(([k, v]) => `${k}: ${String(v)}`).join(', ')}>
+            <Tag style={{ fontSize: 11, margin: 0, borderRadius: 12, background: '#F5F5F7', border: 'none' }}>+{displayEntries.length - 4}</Tag>
           </Tooltip>
         )}
+        {imageEntries.map(([key, val]) => (
+          <Tooltip key={key} title={key}>
+            <ParamValue val={val} />
+          </Tooltip>
+        ))}
+      </div>
+    );
+  };
+
+  const renderDetailParams = (params: Record<string, unknown>) => {
+    if (!params || Object.keys(params).length === 0) return <Text type="secondary">无</Text>;
+    const entries = Object.entries(params);
+    return (
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-start' }}>
+        {entries.map(([key, val]) => {
+          if (shouldRenderAsImage(key, val) && isImageUrlArray(val)) {
+            return (
+              <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <Text type="secondary" style={{ fontSize: 12 }}>{key}:</Text>
+                <Image.PreviewGroup>
+                  <div style={{ display: 'inline-flex', gap: 4 }}>
+                    {val.map((url, i) => (
+                      <Image key={i} src={toRelativeUrl(url)} width={48} height={48} style={{ borderRadius: 8, objectFit: 'cover' }} preview={{ src: toRelativeUrl(url) }} />
+                    ))}
+                  </div>
+                </Image.PreviewGroup>
+              </div>
+            );
+          }
+          if (shouldRenderAsImage(key, val) && isImageUrl(val)) {
+            return (
+              <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <Text type="secondary" style={{ fontSize: 12 }}>{key}:</Text>
+                <Image src={toRelativeUrl(val)} width={48} height={48} style={{ borderRadius: 8, objectFit: 'cover' }} preview={{ src: toRelativeUrl(val) }} />
+              </div>
+            );
+          }
+          return (
+            <Tag key={key} style={{ margin: 0, borderRadius: 12, background: '#F5F5F7', border: 'none', color: '#1D1D1F' }}>
+              {key}: {String(val)}
+            </Tag>
+          );
+        })}
       </div>
     );
   };
@@ -80,18 +256,14 @@ function GenerationsPage() {
       dataIndex: 'username',
       key: 'username',
       width: 100,
-      render: (name: string) => <Text strong>{name}</Text>,
+      render: (name: string) => <Text strong style={{ color: '#1D1D1F' }}>{name}</Text>,
     },
     {
       title: '类型',
       dataIndex: 'type',
       key: 'type',
       width: 70,
-      render: (type: string) => (
-        <Tag color={type === 'image' ? '#4F46E5' : '#7C3AED'} icon={type === 'image' ? <PictureOutlined /> : <VideoCameraOutlined />}>
-          {type === 'image' ? '图片' : '视频'}
-        </Tag>
-      ),
+      render: (type: string) => <TypePill type={type} />,
     },
     {
       title: '模型',
@@ -133,7 +305,7 @@ function GenerationsPage() {
       title: '参数',
       dataIndex: 'params',
       key: 'params',
-      width: 160,
+      width: 200,
       render: (params: Record<string, unknown>) => renderParams(params),
     },
     {
@@ -154,9 +326,9 @@ function GenerationsPage() {
               {urls.slice(0, 2).map((url, i) => (
                 <video
                   key={i}
-                  src={url}
+                  src={toRelativeUrl(url)}
                   controls
-                  style={{ width: 100, height: 56, borderRadius: 6, objectFit: 'cover' }}
+                  style={{ width: 100, height: 56, borderRadius: 8, objectFit: 'cover' }}
                 />
               ))}
             </div>
@@ -169,11 +341,11 @@ function GenerationsPage() {
               {urls.slice(0, 3).map((url, i) => (
                 <Image
                   key={i}
-                  src={url}
+                  src={toRelativeUrl(url)}
                   width={48}
                   height={48}
-                  style={{ borderRadius: 6, objectFit: 'cover' }}
-                  preview={{ src: url }}
+                  style={{ borderRadius: 8, objectFit: 'cover' }}
+                  preview={{ src: toRelativeUrl(url) }}
                 />
               ))}
             </div>
@@ -186,7 +358,7 @@ function GenerationsPage() {
       dataIndex: 'cost_credits',
       key: 'cost_credits',
       width: 60,
-      render: (val: number) => <span>{val}</span>,
+      render: (val: number) => <span style={{ color: '#1D1D1F' }}>{val}</span>,
     },
     {
       title: '状态',
@@ -194,16 +366,71 @@ function GenerationsPage() {
       key: 'status',
       width: 90,
       render: (status: string, record: AdminGeneration) => {
-        const c = statusConfig[status] || { color: 'default', text: status };
         return (
           <div>
-            <Tag color={c.color}>{c.text}</Tag>
+            <StatusPill status={status} />
             {status === 'failed' && record.error_message && (
-              <div style={{ marginTop: 4, fontSize: 11, color: '#EF4444', maxWidth: 150 }} title={record.error_message}>
-                {record.error_message.length > 30 ? record.error_message.slice(0, 30) + '...' : record.error_message}
-              </div>
+              <Tooltip title={
+                <div style={{ maxWidth: 400, whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
+                  {record.error_message}
+                </div>
+              } placement="topLeft">
+                <div style={{
+                  marginTop: 4,
+                  fontSize: 11,
+                  color: '#FF3B30',
+                  maxWidth: 200,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  cursor: 'pointer',
+                  lineHeight: 1.4,
+                }}>
+                  {record.error_message}
+                </div>
+              </Tooltip>
             )}
           </div>
+        );
+      },
+    },
+    {
+      title: '推荐',
+      dataIndex: 'gallery_status',
+      key: 'gallery_status',
+      width: 100,
+      render: (status: string | undefined, record: AdminGeneration) => {
+        if (record.status !== 'completed') return <Text type="secondary">-</Text>;
+        const tag = status ? galleryConfig[status] : null;
+        return (
+          <Dropdown
+            menu={{
+              items: [
+                { key: 'featured', label: '精选', icon: <StarOutlined style={{ color: '#FF9F0A' }} /> },
+                { key: 'excellent', label: '优秀', icon: <StarOutlined style={{ color: '#5856D6' }} /> },
+                { key: 'good', label: '良好', icon: <StarOutlined style={{ color: '#007AFF' }} /> },
+                { type: 'divider' },
+                { key: 'clear', label: '取消推荐', danger: true },
+              ],
+              onClick: ({ key }) => handleSingleGallery(record.id, key === 'clear' ? null : key),
+            }}
+            trigger={['click']}
+          >
+            {tag ? (
+              <span style={{
+                display: 'inline-block',
+                padding: '2px 10px',
+                borderRadius: 20,
+                fontSize: 12,
+                fontWeight: 500,
+                background: tag.bg,
+                color: tag.color,
+                cursor: 'pointer',
+              }}>{tag.text}</span>
+            ) : (
+              <Button type="text" size="small" icon={<StarOutlined />} style={{ color: '#C7C7CC' }} />
+            )}
+          </Dropdown>
         );
       },
     },
@@ -224,6 +451,7 @@ function GenerationsPage() {
           size="small"
           icon={<ExpandOutlined />}
           onClick={() => setDetailRecord(record)}
+          style={{ color: '#007AFF' }}
         />
       ),
     },
@@ -232,23 +460,23 @@ function GenerationsPage() {
   return (
     <div>
       <div style={{ marginBottom: 24 }}>
-        <Title level={3} style={{ marginBottom: 4 }}>生成任务</Title>
-        <Paragraph style={{ color: '#6B7280' }}>查看所有用户的图片和视频生成记录</Paragraph>
+        <Title level={3} style={{ marginBottom: 4, fontFamily: APPLE_FONT, color: '#1D1D1F' }}>生成任务</Title>
+        <Paragraph style={{ color: '#86868B', fontFamily: APPLE_FONT }}>查看所有用户的图片和视频生成记录</Paragraph>
       </div>
 
-      <Card style={{ borderRadius: 12 }}>
+      <Card style={{ borderRadius: 16, boxShadow: CARD_SHADOW, border: 'none' }} styles={{ body: { padding: 24 } }}>
         <div style={{ marginBottom: 16, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
           <Input.Search
-            placeholder="搜索用户名"
+            placeholder="搜索用户…"
             allowClear
             onSearch={handleSearch}
             style={{ width: 240 }}
-            prefix={<SearchOutlined />}
+            prefix={<SearchOutlined style={{ color: '#86868B' }} />}
           />
           <Select
             placeholder="类型筛选"
             allowClear
-            style={{ width: 120 }}
+            style={{ width: 120, borderRadius: 8 }}
             value={typeFilter}
             onChange={(val) => { setTypeFilter(val); setPage(1); }}
             options={[
@@ -259,16 +487,32 @@ function GenerationsPage() {
           <Select
             placeholder="状态筛选"
             allowClear
-            style={{ width: 120 }}
+            style={{ width: 120, borderRadius: 8 }}
             value={statusFilter}
             onChange={(val) => { setStatusFilter(val); setPage(1); }}
             options={[
-              { label: '排队中', value: 'pending' },
+              { label: '排队中', value: 'queued' },
               { label: '生成中', value: 'processing' },
               { label: '已完成', value: 'completed' },
               { label: '失败', value: 'failed' },
             ]}
           />
+          {selectedRowKeys.length > 0 && (
+            <Dropdown
+              menu={{
+                items: [
+                  { key: 'featured', label: '精选', icon: <StarOutlined style={{ color: '#FF9F0A' }} /> },
+                  { key: 'excellent', label: '优秀', icon: <StarOutlined style={{ color: '#5856D6' }} /> },
+                  { key: 'good', label: '良好', icon: <StarOutlined style={{ color: '#007AFF' }} /> },
+                ],
+                onClick: ({ key }) => handleBatchGallery(key),
+              }}
+            >
+              <Button type="primary" icon={<StarOutlined />} style={{ borderRadius: 8 }}>
+                批量推荐 ({selectedRowKeys.length})
+              </Button>
+            </Dropdown>
+          )}
         </div>
 
         <Table
@@ -279,7 +523,12 @@ function GenerationsPage() {
           pagination={false}
           size="middle"
           locale={{ emptyText: '暂无数据' }}
-          scroll={{ x: 1300 }}
+          scroll={{ x: 1400 }}
+          rowSelection={{
+            selectedRowKeys,
+            onChange: setSelectedRowKeys,
+            getCheckboxProps: (record) => ({ disabled: record.status !== 'completed' }),
+          }}
         />
 
         <div style={{ marginTop: 16, textAlign: 'right' }}>
@@ -295,22 +544,21 @@ function GenerationsPage() {
       </Card>
 
       <Modal
-        title="生成记录详情"
+        title={<span style={{ fontFamily: APPLE_FONT, fontWeight: 600 }}>生成记录详情</span>}
         open={!!detailRecord}
         onCancel={() => setDetailRecord(null)}
         footer={null}
         width={680}
+        styles={{ content: { borderRadius: 20 } }}
       >
         {detailRecord && (
           <Descriptions column={1} bordered size="small" style={{ marginTop: 8 }}>
             <Descriptions.Item label="用户">{detailRecord.username}</Descriptions.Item>
             <Descriptions.Item label="类型">
-              <Tag color={detailRecord.type === 'image' ? '#4F46E5' : '#7C3AED'}>
-                {detailRecord.type === 'image' ? '图片' : '视频'}
-              </Tag>
+              <TypePill type={detailRecord.type} />
             </Descriptions.Item>
             <Descriptions.Item label="模型">
-              <Text strong>{detailRecord.model_name}</Text>
+              <Text strong style={{ color: '#1D1D1F' }}>{detailRecord.model_name}</Text>
               <Text type="secondary" style={{ marginLeft: 8, fontSize: 12 }}>ID: {detailRecord.model_id}</Text>
             </Descriptions.Item>
             <Descriptions.Item label="提示词">
@@ -318,29 +566,35 @@ function GenerationsPage() {
             </Descriptions.Item>
             <Descriptions.Item label="负面提示词">
               {detailRecord.negative_prompt ? (
-                <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all', color: '#EF4444' }}>{detailRecord.negative_prompt}</div>
+                <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all', color: '#FF3B30' }}>{detailRecord.negative_prompt}</div>
               ) : <Text type="secondary">无</Text>}
             </Descriptions.Item>
             <Descriptions.Item label="生成参数">
-              {detailRecord.params && Object.keys(detailRecord.params).length > 0 ? (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                  {Object.entries(detailRecord.params).map(([key, val]) => (
-                    <Tag key={key} style={{ margin: 0 }}>
-                      {key}: {String(val)}
-                    </Tag>
-                  ))}
-                </div>
-              ) : <Text type="secondary">无</Text>}
+              {renderDetailParams(detailRecord.params)}
             </Descriptions.Item>
             <Descriptions.Item label="消耗积分">{detailRecord.cost_credits}</Descriptions.Item>
             <Descriptions.Item label="状态">
-              <Tag color={statusConfig[detailRecord.status]?.color || 'default'}>
-                {statusConfig[detailRecord.status]?.text || detailRecord.status}
-              </Tag>
-              {detailRecord.status === 'failed' && detailRecord.error_message && (
-                <div style={{ marginTop: 4, fontSize: 12, color: '#EF4444' }}>{detailRecord.error_message}</div>
-              )}
+              <StatusPill status={detailRecord.status} />
             </Descriptions.Item>
+            {detailRecord.status === 'failed' && detailRecord.error_message && (
+              <Descriptions.Item label="错误信息">
+                <div style={{
+                  padding: '12px 16px',
+                  background: 'rgba(255,59,48,0.06)',
+                  border: '1px solid rgba(255,59,48,0.12)',
+                  borderRadius: 12,
+                  color: '#FF3B30',
+                  fontSize: 12,
+                  lineHeight: 1.6,
+                  whiteSpace: 'pre-wrap',
+                  wordBreak: 'break-all',
+                  fontFamily: APPLE_FONT,
+                  maxWidth: 580,
+                }}>
+                  {detailRecord.error_message}
+                </div>
+              </Descriptions.Item>
+            )}
             <Descriptions.Item label="创建时间">
               {detailRecord.created_at ? new Date(detailRecord.created_at).toLocaleString('zh-CN') : '-'}
             </Descriptions.Item>
@@ -359,14 +613,14 @@ function GenerationsPage() {
                   {detailRecord.type === 'video' ? (
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                       {urls.map((url, i) => (
-                        <video key={i} src={url} controls style={{ width: 240, borderRadius: 8 }} />
+                        <video key={i} src={toRelativeUrl(url)} controls style={{ width: 240, borderRadius: 12 }} />
                       ))}
                     </div>
                   ) : (
                     <Image.PreviewGroup>
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                         {urls.map((url, i) => (
-                          <Image key={i} src={url} width={120} height={120} style={{ borderRadius: 8, objectFit: 'cover' }} preview={{ src: url }} />
+                          <Image key={i} src={toRelativeUrl(url)} width={120} height={120} style={{ borderRadius: 12, objectFit: 'cover' }} preview={{ src: toRelativeUrl(url) }} />
                         ))}
                       </div>
                     </Image.PreviewGroup>

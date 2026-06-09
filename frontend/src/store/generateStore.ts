@@ -42,7 +42,7 @@ export const useGenerateStore = create<GenerateState>((set, get) => ({
       const items = result.items || [];
       set({ tasks: items, loading: false });
       items.forEach((t) => {
-        if (t.status === 'processing' || t.status === 'pending') {
+        if (t.status === 'processing' || t.status === 'pending' || t.status === 'queued') {
           if (!get().pollingMap[t.id]) {
             get().startPolling(t.id);
           }
@@ -55,7 +55,7 @@ export const useGenerateStore = create<GenerateState>((set, get) => ({
 
   submitImage: async (data) => {
     const processingCount = get().tasks.filter(
-      (t) => t.status === 'processing' || t.status === 'pending'
+      (t) => t.status === 'processing' || t.status === 'pending' || t.status === 'queued'
     ).length;
     if (processingCount >= MAX_PROCESSING) {
       throw new Error('生成中的任务已达上限（5条），请等待完成后再试');
@@ -81,7 +81,7 @@ export const useGenerateStore = create<GenerateState>((set, get) => ({
 
   submitVideo: async (data) => {
     const processingCount = get().tasks.filter(
-      (t) => t.status === 'processing' || t.status === 'pending'
+      (t) => t.status === 'processing' || t.status === 'pending' || t.status === 'queued'
     ).length;
     if (processingCount >= MAX_PROCESSING) {
       throw new Error('生成中的任务已达上限（5条），请等待完成后再试');

@@ -6,6 +6,8 @@ import client from '@/api/client';
 
 const { TextArea } = Input;
 
+const appleFontFamily = "-apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans SC', sans-serif";
+
 interface WorkflowFormProps {
   formSchema: FormFieldSchema[];
   values: Record<string, unknown>;
@@ -31,13 +33,14 @@ function WorkflowForm({ formSchema, values, onChange }: WorkflowFormProps) {
       case 'textarea':
         return (
           <div key={fieldKey} style={{ marginBottom: 16 }}>
-            <Typography.Text strong style={{ display: 'block', marginBottom: 4 }}>
+            <Typography.Text strong style={{ display: 'block', marginBottom: 6, color: '#1D1D1F', fontWeight: 600, fontFamily: appleFontFamily, fontSize: 13 }}>
               {field.label}
             </Typography.Text>
             <TextArea
               value={String(currentValue ?? '')}
               onChange={(e) => handleChange(field.node_id, field.field, e.target.value)}
               rows={3}
+              style={{ borderRadius: 8, fontSize: 13, fontFamily: appleFontFamily }}
             />
           </div>
         );
@@ -45,12 +48,13 @@ function WorkflowForm({ formSchema, values, onChange }: WorkflowFormProps) {
       case 'text':
         return (
           <div key={fieldKey} style={{ marginBottom: 16 }}>
-            <Typography.Text strong style={{ display: 'block', marginBottom: 4 }}>
+            <Typography.Text strong style={{ display: 'block', marginBottom: 6, color: '#1D1D1F', fontWeight: 600, fontFamily: appleFontFamily, fontSize: 13 }}>
               {field.label}
             </Typography.Text>
             <Input
               value={String(currentValue ?? '')}
               onChange={(e) => handleChange(field.node_id, field.field, e.target.value)}
+              style={{ borderRadius: 8, height: 44, fontSize: 13, fontFamily: appleFontFamily }}
             />
           </div>
         );
@@ -58,9 +62,9 @@ function WorkflowForm({ formSchema, values, onChange }: WorkflowFormProps) {
       case 'slider':
         return (
           <div key={fieldKey} style={{ marginBottom: 16 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-              <Typography.Text strong>{field.label}</Typography.Text>
-              <Typography.Text type="secondary">{Number(currentValue)}</Typography.Text>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+              <Typography.Text strong style={{ color: '#1D1D1F', fontWeight: 600, fontFamily: appleFontFamily, fontSize: 13 }}>{field.label}</Typography.Text>
+              <Typography.Text style={{ color: '#86868B', fontFamily: appleFontFamily, fontSize: 13 }}>{Number(currentValue)}</Typography.Text>
             </div>
             <Slider
               value={Number(currentValue)}
@@ -75,7 +79,7 @@ function WorkflowForm({ formSchema, values, onChange }: WorkflowFormProps) {
       case 'select':
         return (
           <div key={fieldKey} style={{ marginBottom: 16 }}>
-            <Typography.Text strong style={{ display: 'block', marginBottom: 4 }}>
+            <Typography.Text strong style={{ display: 'block', marginBottom: 6, color: '#1D1D1F', fontWeight: 600, fontFamily: appleFontFamily, fontSize: 13 }}>
               {field.label}
             </Typography.Text>
             <Select
@@ -94,8 +98,8 @@ function WorkflowForm({ formSchema, values, onChange }: WorkflowFormProps) {
       case 'seed':
         return (
           <div key={fieldKey} style={{ marginBottom: 16 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-              <Typography.Text strong>{field.label}</Typography.Text>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+              <Typography.Text strong style={{ color: '#1D1D1F', fontWeight: 600, fontFamily: appleFontFamily, fontSize: 13 }}>{field.label}</Typography.Text>
               <Button
                 size="small"
                 onClick={() =>
@@ -105,6 +109,7 @@ function WorkflowForm({ formSchema, values, onChange }: WorkflowFormProps) {
                     Math.floor(Math.random() * 2147483647)
                   )
                 }
+                style={{ borderRadius: 8, fontSize: 12, fontFamily: appleFontFamily }}
               >
                 随机
               </Button>
@@ -112,7 +117,7 @@ function WorkflowForm({ formSchema, values, onChange }: WorkflowFormProps) {
             <InputNumber
               value={Number(currentValue)}
               onChange={(v) => handleChange(field.node_id, field.field, v ?? 0)}
-              style={{ width: '100%' }}
+              style={{ width: '100%', borderRadius: 8 }}
             />
           </div>
         );
@@ -131,7 +136,7 @@ function WorkflowForm({ formSchema, values, onChange }: WorkflowFormProps) {
       case 'number':
         return (
           <div key={fieldKey} style={{ marginBottom: 16 }}>
-            <Typography.Text strong style={{ display: 'block', marginBottom: 4 }}>
+            <Typography.Text strong style={{ display: 'block', marginBottom: 6, color: '#1D1D1F', fontWeight: 600, fontFamily: appleFontFamily, fontSize: 13 }}>
               {field.label}
             </Typography.Text>
             <InputNumber
@@ -140,7 +145,7 @@ function WorkflowForm({ formSchema, values, onChange }: WorkflowFormProps) {
               min={field.min}
               max={field.max}
               step={field.step}
-              style={{ width: '100%' }}
+              style={{ width: '100%', borderRadius: 8 }}
             />
           </div>
         );
@@ -152,7 +157,7 @@ function WorkflowForm({ formSchema, values, onChange }: WorkflowFormProps) {
 
   if (formSchema.length === 0) {
     return (
-      <div style={{ textAlign: 'center', padding: 40, color: '#9ca3af' }}>
+      <div style={{ textAlign: 'center', padding: 40, color: '#86868B', fontFamily: appleFontFamily }}>
         暂无可用参数字段
       </div>
     );
@@ -161,13 +166,38 @@ function WorkflowForm({ formSchema, values, onChange }: WorkflowFormProps) {
   return (
     <div>
       {basicFields.length > 0 && (
-        <Card title="基本参数" size="small" style={{ marginBottom: 16 }}>
+        <Card
+          title={<span style={{ fontFamily: appleFontFamily, fontWeight: 600, color: '#1D1D1F', fontSize: 14 }}>基本参数</span>}
+          size="small"
+          style={{
+            marginBottom: 16,
+            borderRadius: 16,
+            border: 'none',
+            boxShadow: 'var(--apple-shadow-card, 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04))',
+          }}
+          styles={{
+            body: { fontFamily: appleFontFamily },
+            header: { borderBottom: '1px solid #F2F2F7', fontFamily: appleFontFamily },
+          }}
+        >
           {basicFields.map(renderField)}
         </Card>
       )}
 
       {advancedFields.length > 0 && (
-        <Card title="高级参数" size="small">
+        <Card
+          title={<span style={{ fontFamily: appleFontFamily, fontWeight: 600, color: '#1D1D1F', fontSize: 14 }}>高级参数</span>}
+          size="small"
+          style={{
+            borderRadius: 16,
+            border: 'none',
+            boxShadow: 'var(--apple-shadow-card, 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04))',
+          }}
+          styles={{
+            body: { fontFamily: appleFontFamily },
+            header: { borderBottom: '1px solid #F2F2F7', fontFamily: appleFontFamily },
+          }}
+        >
           {advancedFields.map(renderField)}
         </Card>
       )}
@@ -189,7 +219,6 @@ function ImageUploadField({
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const { message } = App.useApp();
-  const apiBase = '/api/v1';
 
   useEffect(() => {
     return () => {
@@ -227,7 +256,7 @@ function ImageUploadField({
 
   return (
     <div style={{ marginBottom: 16 }}>
-      <Typography.Text strong style={{ display: 'block', marginBottom: 4 }}>
+      <Typography.Text strong style={{ display: 'block', marginBottom: 6, color: '#1D1D1F', fontWeight: 600, fontFamily: appleFontFamily, fontSize: 13 }}>
         {field.label}
       </Typography.Text>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -235,13 +264,28 @@ function ImageUploadField({
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: 4,
+            gap: 6,
             cursor: uploading ? 'not-allowed' : 'pointer',
-            padding: '4px 12px',
-            border: '1px solid #d9d9d9',
-            borderRadius: 6,
+            padding: '8px 16px',
+            border: '1px solid #E5E5EA',
+            borderRadius: 8,
             fontSize: 13,
             opacity: uploading ? 0.6 : 1,
+            fontFamily: appleFontFamily,
+            color: '#1D1D1F',
+            background: '#fff',
+            transition: 'all 0.2s ease',
+            height: 40,
+          }}
+          onMouseEnter={(e) => {
+            if (!uploading) {
+              e.currentTarget.style.borderColor = '#007AFF';
+              e.currentTarget.style.color = '#007AFF';
+            }
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.borderColor = '#E5E5EA';
+            e.currentTarget.style.color = '#1D1D1F';
           }}
         >
           <UploadOutlined />
@@ -259,11 +303,11 @@ function ImageUploadField({
         <img
           src={preview}
           alt="预览"
-          style={{ height: 80, width: 80, objectFit: 'cover', borderRadius: 6, border: '1px solid #f0f0f0', marginTop: 8 }}
+          style={{ height: 80, width: 80, objectFit: 'cover', borderRadius: 12, border: '1px solid #F2F2F7', marginTop: 8 }}
         />
       )}
       {typeof currentValue === 'string' && currentValue && (
-        <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 4 }}>
+        <Typography.Text style={{ fontSize: 12, display: 'block', marginTop: 4, color: '#86868B', fontFamily: appleFontFamily }}>
           当前文件: {currentValue}
         </Typography.Text>
       )}

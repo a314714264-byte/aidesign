@@ -238,7 +238,7 @@ async def add_api_key(model_id: str, api_key: str):
 
 async def main():
     # 用户提供的 API Key
-    API_KEY = "sk-0Abr65646COV0qYTOdBGSgD6FVDRtCo49JzisULJ8kwTF9Df"
+    API_KEY = "your-api-key-here"
 
     print("[开始] 初始化...")
 

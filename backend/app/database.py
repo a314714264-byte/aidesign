@@ -67,6 +67,11 @@ async def init_db():
                     text("ALTER TABLE generations ADD COLUMN metadata JSON")
                 ))
                 logger.info("已自动添加 generations.metadata 列")
+            if "gallery_status" not in existing_columns:
+                await conn.run_sync(lambda sync_conn: sync_conn.execute(
+                    text("ALTER TABLE generations ADD COLUMN gallery_status VARCHAR(20)")
+                ))
+                logger.info("已自动添加 generations.gallery_status 列")
         else:
             def _check_and_add_column(sync_conn):
                 insp = inspect(sync_conn)
@@ -75,5 +80,9 @@ async def init_db():
                     if "metadata" not in columns:
                         sync_conn.execute(
                             text("ALTER TABLE generations ADD COLUMN metadata JSONB")
+                        )
+                    if "gallery_status" not in columns:
+                        sync_conn.execute(
+                            text("ALTER TABLE generations ADD COLUMN gallery_status VARCHAR(20)")
                         )
             await conn.run_sync(_check_and_add_column)

@@ -1,4 +1,5 @@
 import os
+import re
 import uuid
 import aiofiles
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
@@ -56,6 +57,10 @@ def _check_magic_bytes(content: bytes, allowed_magic: dict) -> bool:
 
 def _validate_filepath(filename: str, subdir: str) -> str:
     if ".." in filename or "/" in filename or "\\" in filename or "\0" in filename:
+        raise HTTPException(status_code=400, detail="非法文件名")
+
+    base_name = os.path.splitext(filename)[0]
+    if not re.match(r"^[a-f0-9]{32}$", base_name):
         raise HTTPException(status_code=400, detail="非法文件名")
 
     allowed_dir = os.path.realpath(os.path.join(settings.UPLOAD_DIR, subdir))
@@ -134,7 +139,6 @@ async def upload_video(
 @upload_router.get("/files/images/{filename}")
 async def serve_image(
     filename: str,
-    current_user: dict = Depends(get_current_user),
 ):
     filepath = _validate_filepath(filename, "images")
     if not os.path.exists(filepath):
@@ -155,7 +159,6 @@ async def serve_image(
 @upload_router.get("/files/videos/{filename}")
 async def serve_video(
     filename: str,
-    current_user: dict = Depends(get_current_user),
 ):
     filepath = _validate_filepath(filename, "videos")
     if not os.path.exists(filepath):

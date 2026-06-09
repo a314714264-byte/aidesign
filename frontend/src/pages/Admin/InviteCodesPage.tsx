@@ -19,6 +19,9 @@ import { copyToClipboard } from '@/utils/clipboard';
 
 const { Title, Paragraph, Text } = Typography;
 
+const APPLE_FONT = "-apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans SC', sans-serif";
+const CARD_SHADOW = '0 2px 8px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)';
+
 function InviteCodesPage() {
   const [codes, setCodes] = useState<InviteCode[]>([]);
   const [loading, setLoading] = useState(true);
@@ -80,7 +83,17 @@ function InviteCodesPage() {
       key: 'code',
       width: 140,
       render: (code: string) => (
-        <Text code style={{ fontSize: 14, fontWeight: 600, letterSpacing: 1 }}>{code}</Text>
+        <span style={{
+          display: 'inline-block',
+          padding: '2px 12px',
+          borderRadius: 20,
+          fontSize: 14,
+          fontWeight: 600,
+          letterSpacing: 1,
+          background: '#F5F5F7',
+          color: '#1D1D1F',
+          fontFamily: APPLE_FONT,
+        }}>{code}</span>
       ),
     },
     {
@@ -89,9 +102,17 @@ function InviteCodesPage() {
       key: 'status',
       width: 100,
       render: (status: string) => (
-        <Tag color={status === 'unused' ? '#10B981' : '#9CA3AF'}>
+        <span style={{
+          display: 'inline-block',
+          padding: '2px 10px',
+          borderRadius: 20,
+          fontSize: 12,
+          fontWeight: 500,
+          background: status === 'unused' ? 'rgba(52,199,89,0.1)' : 'rgba(134,134,139,0.1)',
+          color: status === 'unused' ? '#34C759' : '#86868B',
+        }}>
           {status === 'unused' ? '未使用' : '已使用'}
-        </Tag>
+        </span>
       ),
     },
     {
@@ -126,6 +147,7 @@ function InviteCodesPage() {
           size="small"
           icon={<CopyOutlined />}
           onClick={() => handleCopy(record.code)}
+          style={{ color: '#007AFF' }}
         >
           复制
         </Button>
@@ -136,14 +158,14 @@ function InviteCodesPage() {
   return (
     <div>
       <div style={{ marginBottom: 24 }}>
-        <Title level={3} style={{ marginBottom: 4 }}>
-          <GiftOutlined style={{ color: '#4F46E5', marginRight: 8 }} />
+        <Title level={3} style={{ marginBottom: 4, fontFamily: APPLE_FONT, color: '#1D1D1F' }}>
+          <GiftOutlined style={{ color: '#007AFF', marginRight: 8 }} />
           邀请码管理
         </Title>
-        <Paragraph style={{ color: '#6B7280' }}>生成和管理注册邀请码，每个邀请码仅可使用一次</Paragraph>
+        <Paragraph style={{ color: '#86868B', fontFamily: APPLE_FONT }}>生成和管理注册邀请码，每个邀请码仅可使用一次</Paragraph>
       </div>
 
-      <Card style={{ borderRadius: 12 }}>
+      <Card style={{ borderRadius: 16, boxShadow: CARD_SHADOW, border: 'none' }} styles={{ body: { padding: 24 } }}>
         <div
           style={{
             display: 'flex',
@@ -155,14 +177,14 @@ function InviteCodesPage() {
           }}
         >
           <Space>
-            <Text type="secondary">共 {total} 个邀请码</Text>
+            <Text type="secondary" style={{ fontFamily: APPLE_FONT }}>共 {total} 个邀请码</Text>
             <Select
               value={statusFilter}
               onChange={(val) => {
                 setStatusFilter(val || undefined);
                 setPage(1);
               }}
-              style={{ width: 120 }}
+              style={{ width: 120, borderRadius: 8 }}
               allowClear
               placeholder="筛选状态"
               options={[
@@ -172,7 +194,7 @@ function InviteCodesPage() {
             />
           </Space>
           <Space>
-            <Button icon={<ReloadOutlined />} onClick={fetchCodes}>
+            <Button icon={<ReloadOutlined />} onClick={fetchCodes} style={{ borderRadius: 8 }}>
               刷新
             </Button>
             <Space.Compact>
@@ -181,14 +203,18 @@ function InviteCodesPage() {
                 max={50}
                 value={genCount}
                 onChange={(v) => setGenCount(v || 1)}
-                style={{ width: 80 }}
+                style={{ width: 80, borderRadius: '8px 0 0 8px' }}
               />
               <Button
                 type="primary"
                 icon={<PlusOutlined />}
                 onClick={handleGenerate}
                 loading={genLoading}
-                style={{ background: '#4F46E5', borderColor: '#4F46E5' }}
+                style={{
+                  borderRadius: '0 8px 8px 0',
+                  background: 'linear-gradient(135deg, #007AFF 0%, #5856D6 100%)',
+                  borderColor: 'transparent',
+                }}
               >
                 生成邀请码
               </Button>
@@ -218,27 +244,28 @@ function InviteCodesPage() {
       </Card>
 
       <Modal
-        title="邀请码生成成功"
+        title={<span style={{ fontFamily: APPLE_FONT, fontWeight: 600 }}>邀请码生成成功</span>}
         open={resultModalOpen}
         onCancel={() => setResultModalOpen(false)}
         footer={[
-          <Button key="copy" icon={<CopyOutlined />} onClick={handleCopyAll}>
+          <Button key="copy" icon={<CopyOutlined />} onClick={handleCopyAll} style={{ borderRadius: 8 }}>
             复制全部
           </Button>,
-          <Button key="close" type="primary" onClick={() => setResultModalOpen(false)} style={{ background: '#4F46E5', borderColor: '#4F46E5' }}>
+          <Button key="close" type="primary" onClick={() => setResultModalOpen(false)} style={{ borderRadius: 8 }}>
             关闭
           </Button>,
         ]}
+        styles={{ content: { borderRadius: 20 } }}
       >
         <div style={{ marginBottom: 12 }}>
-          <Text type="secondary">成功生成 {generatedCodes.length} 个邀请码：</Text>
+          <Text type="secondary" style={{ fontFamily: APPLE_FONT }}>成功生成 {generatedCodes.length} 个邀请码：</Text>
         </div>
         <div
           style={{
-            background: '#F9FAFB',
-            borderRadius: 8,
+            background: '#F5F5F7',
+            borderRadius: 12,
             padding: 16,
-            border: '1px solid #E5E7EB',
+            border: 'none',
           }}
         >
           {generatedCodes.map((c, i) => (
@@ -249,17 +276,24 @@ function InviteCodesPage() {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 padding: '8px 0',
-                borderBottom: i < generatedCodes.length - 1 ? '1px solid #F3F4F6' : 'none',
+                borderBottom: i < generatedCodes.length - 1 ? '1px solid rgba(0,0,0,0.04)' : 'none',
               }}
             >
-              <Text code style={{ fontSize: 16, fontWeight: 700, letterSpacing: 2, color: '#4F46E5' }}>
+              <span style={{
+                fontSize: 16,
+                fontWeight: 700,
+                letterSpacing: 2,
+                color: '#007AFF',
+                fontFamily: APPLE_FONT,
+              }}>
                 {c.code}
-              </Text>
+              </span>
               <Button
                 type="text"
                 size="small"
                 icon={<CopyOutlined />}
                 onClick={() => handleCopy(c.code)}
+                style={{ color: '#007AFF' }}
               >
                 复制
               </Button>

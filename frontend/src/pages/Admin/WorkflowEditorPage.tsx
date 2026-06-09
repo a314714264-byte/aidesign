@@ -10,6 +10,17 @@ import type { FormFieldSchema } from '@/types';
 
 const { TextArea } = Input;
 
+const appleCardStyle: React.CSSProperties = {
+  background: '#fff',
+  borderRadius: 16,
+  boxShadow: '0 2px 8px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)',
+  border: 'none',
+};
+
+const appleInputStyle: React.CSSProperties = {
+  borderRadius: 8,
+};
+
 function WorkflowEditorPage() {
   const navigate = useNavigate();
   const [workflowJson, setWorkflowJson] = useState<Record<string, unknown> | null>(null);
@@ -85,19 +96,20 @@ function WorkflowEditorPage() {
   };
 
   return (
-    <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+    <div style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans SC', sans-serif" }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <Button
             type="text"
             icon={<ArrowLeftOutlined />}
             onClick={() => navigate('/workflows')}
+            style={{ color: '#007AFF' }}
           />
           <div>
-            <Typography.Title level={4} style={{ margin: 0 }}>
+            <Typography.Title level={4} style={{ margin: 0, color: '#1D1D1F', fontWeight: 700 }}>
               创建工作流应用
             </Typography.Title>
-            <Typography.Text type="secondary">
+            <Typography.Text style={{ color: '#86868B', fontSize: 14 }}>
               上传 ComfyUI 工作流 JSON，配置参数并创建 AI 应用
             </Typography.Text>
           </div>
@@ -109,6 +121,16 @@ function WorkflowEditorPage() {
             onClick={handleSave}
             loading={loading}
             size="large"
+            style={{
+              background: 'linear-gradient(135deg, #007AFF 0%, #5856D6 100%)',
+              borderColor: 'transparent',
+              borderRadius: 10,
+              height: 44,
+              paddingInline: 24,
+              fontWeight: 600,
+              fontSize: 15,
+              boxShadow: '0 2px 8px rgba(0,122,255,0.35)',
+            }}
           >
             保存并发布
           </Button>
@@ -116,25 +138,30 @@ function WorkflowEditorPage() {
       </div>
 
       {!workflowJson ? (
-        <Card style={{ borderRadius: 12 }}>
+        <Card style={{ ...appleCardStyle, borderRadius: 16 }}>
           <WorkflowUploader onUpload={handleUpload} />
         </Card>
       ) : (
         <Row gutter={[20, 20]}>
           <Col xs={24} lg={14}>
-            <Card title="应用信息" size="small" style={{ borderRadius: 12, marginBottom: 20 }}>
-              <div style={{ marginBottom: 12 }}>
-                <Typography.Text strong style={{ display: 'block', marginBottom: 4 }}>
+            <Card
+              title={<span style={{ fontWeight: 600, color: '#1D1D1F' }}>应用信息</span>}
+              size="small"
+              style={{ ...appleCardStyle, marginBottom: 20 }}
+            >
+              <div style={{ marginBottom: 16 }}>
+                <Typography.Text strong style={{ display: 'block', marginBottom: 6, color: '#1D1D1F', fontSize: 14 }}>
                   应用名称
                 </Typography.Text>
                 <Input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="给应用起个名字"
+                  style={appleInputStyle}
                 />
               </div>
-              <div style={{ marginBottom: 12 }}>
-                <Typography.Text strong style={{ display: 'block', marginBottom: 4 }}>
+              <div style={{ marginBottom: 16 }}>
+                <Typography.Text strong style={{ display: 'block', marginBottom: 6, color: '#1D1D1F', fontSize: 14 }}>
                   描述
                 </Typography.Text>
                 <TextArea
@@ -142,13 +169,14 @@ function WorkflowEditorPage() {
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="描述应用的功能"
                   rows={3}
+                  style={{ borderRadius: 8 }}
                 />
               </div>
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              <Typography.Text type="secondary" style={{ fontSize: 13, color: '#86868B' }}>
                 文件: {filename}
               </Typography.Text>
               <br />
-              <Typography.Text style={{ color: '#10b981', fontSize: 12 }}>
+              <Typography.Text style={{ color: '#34C759', fontSize: 13 }}>
                 管理员创建的工作流将自动审核通过
               </Typography.Text>
             </Card>
@@ -159,7 +187,7 @@ function WorkflowEditorPage() {
                 {
                   key: 'form',
                   label: (
-                    <span>
+                    <span style={{ color: '#1D1D1F' }}>
                       <FileTextOutlined /> 表单预览
                     </span>
                   ),
@@ -174,17 +202,17 @@ function WorkflowEditorPage() {
                 {
                   key: 'fields',
                   label: (
-                    <span>
+                    <span style={{ color: '#1D1D1F' }}>
                       <EditOutlined /> 字段配置
                     </span>
                   ),
                   children: (
-                    <Card size="small" style={{ borderRadius: 12 }}>
-                      <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 12 }}>
+                    <Card size="small" style={appleCardStyle}>
+                      <Typography.Text style={{ display: 'block', marginBottom: 12, color: '#86868B', fontSize: 13 }}>
                         自定义字段的显示标题和可见性
                       </Typography.Text>
                       {formSchema.length === 0 && (
-                        <div style={{ textAlign: 'center', padding: 24, color: '#9ca3af' }}>
+                        <div style={{ textAlign: 'center', padding: 32, color: '#86868B', fontSize: 15 }}>
                           暂无可配置字段
                         </div>
                       )}
@@ -192,20 +220,38 @@ function WorkflowEditorPage() {
                         const isVisible = field.visible !== false;
                         return (
                           <div key={`${field.node_id}.${field.field}`}>
-                            {index > 0 && <Divider style={{ margin: '8px 0' }} />}
+                            {index > 0 && <Divider style={{ margin: '8px 0', borderColor: '#E5E5EA' }} />}
                             <div style={{ padding: '8px 0' }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                                 <Space size={4} wrap>
-                                  <Tag color={field.group === 'advanced' ? 'blue' : 'green'} style={{ fontSize: 11 }}>
+                                  <Tag
+                                    style={{
+                                      borderRadius: 20,
+                                      background: field.group === 'advanced' ? '#E0E7FF' : '#D1FADF',
+                                      color: field.group === 'advanced' ? '#3B52CC' : '#054F31',
+                                      border: 'none',
+                                      fontSize: 11,
+                                    }}
+                                  >
                                     {field.group === 'advanced' ? '高级' : '基本'}
                                   </Tag>
-                                  <Tag style={{ fontSize: 11 }}>{field.type}</Tag>
-                                  <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+                                  <Tag
+                                    style={{
+                                      borderRadius: 20,
+                                      background: '#F5F5F7',
+                                      color: '#6E6E73',
+                                      border: 'none',
+                                      fontSize: 11,
+                                    }}
+                                  >
+                                    {field.type}
+                                  </Tag>
+                                  <Typography.Text style={{ color: '#86868B', fontSize: 11 }}>
                                     节点 {field.node_id} · {field.field}
                                   </Typography.Text>
                                 </Space>
                                 <Space size={4}>
-                                  <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+                                  <Typography.Text style={{ color: '#86868B', fontSize: 11 }}>
                                     {isVisible ? '显示' : '隐藏'}
                                   </Typography.Text>
                                   <Switch
@@ -216,17 +262,17 @@ function WorkflowEditorPage() {
                                 </Space>
                               </div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <Typography.Text type="secondary" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
+                                <Typography.Text style={{ color: '#86868B', fontSize: 12, whiteSpace: 'nowrap' }}>
                                   显示标题
                                 </Typography.Text>
                                 <Input
                                   size="small"
                                   value={field.label}
                                   onChange={(e) => handleLabelChange(field.node_id, field.field, e.target.value)}
-                                  style={{ flex: 1 }}
+                                  style={{ flex: 1, borderRadius: 8 }}
                                 />
                               </div>
-                              <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 4 }}>
+                              <Typography.Text style={{ color: '#86868B', fontSize: 11, display: 'block', marginTop: 4 }}>
                                 默认值: {String(field.default ?? '(空)')}
                               </Typography.Text>
                             </div>
@@ -239,7 +285,7 @@ function WorkflowEditorPage() {
                 {
                   key: 'visual',
                   label: (
-                    <span>
+                    <span style={{ color: '#1D1D1F' }}>
                       <EyeOutlined /> 工作流可视化
                     </span>
                   ),

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import {
-  Button, Card, Form, Input, Slider, Select, InputNumber, Upload,
+  Button, Form, Input, Slider, Select, InputNumber, Upload,
   Progress, Row, Col, Image, Spin, Tag, Space, Typography, Result, App,
 } from 'antd';
 import {
@@ -16,6 +16,14 @@ import type { WorkflowTemplate, FormFieldSchema, ComfyUIStatus } from '@/types';
 
 const { TextArea } = Input;
 const { Text } = Typography;
+const appleFont = "-apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans SC', sans-serif";
+
+const appleCard: React.CSSProperties = {
+  background: '#FFFFFF',
+  borderRadius: 16,
+  boxShadow: '0 2px 8px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06)',
+  border: 'none',
+};
 
 function WorkshopPage() {
   const { id } = useParams<{ id: string }>();
@@ -188,6 +196,7 @@ function WorkshopPage() {
               value={value as string || ''}
               onChange={(e) => handleFieldChange(key, e.target.value)}
               placeholder={`请输入${field.label}`}
+              style={{ borderRadius: 8 }}
             />
           </Form.Item>
         );
@@ -198,6 +207,7 @@ function WorkshopPage() {
               value={value as string || ''}
               onChange={(e) => handleFieldChange(key, e.target.value)}
               placeholder={`请输入${field.label}`}
+              style={{ borderRadius: 8 }}
             />
           </Form.Item>
         );
@@ -250,7 +260,11 @@ function WorkshopPage() {
               showUploadList={false}
               accept="image/*"
             >
-              <Button icon={<UploadOutlined />} loading={uploading[key]}>
+              <Button
+                icon={<UploadOutlined />}
+                loading={uploading[key]}
+                style={{ borderRadius: 8 }}
+              >
                 上传图片
               </Button>
             </Upload>
@@ -280,6 +294,7 @@ function WorkshopPage() {
             <Input
               value={value as string || ''}
               onChange={(e) => handleFieldChange(key, e.target.value)}
+              style={{ borderRadius: 8 }}
             />
           </Form.Item>
         );
@@ -295,7 +310,7 @@ function WorkshopPage() {
   }
 
   if (!workflow) {
-    return <div style={{ padding: 24 }}><Text>应用不存在</Text></div>;
+    return <div style={{ padding: 24, fontFamily: appleFont }}><Text>应用不存在</Text></div>;
   }
 
   const basicFields = (workflow.form_schema || []).filter((f) => (f.group === 'basic' || !f.group) && f.visible !== false);
@@ -303,24 +318,71 @@ function WorkshopPage() {
   const images = (runStore.resultData as { images?: { url: string; filename: string }[] })?.images || [];
 
   return (
-    <div style={{ padding: 20, height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+    <div style={{ padding: 24, height: '100%', display: 'flex', flexDirection: 'column', fontFamily: appleFont }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
         <div>
-          <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>{workflow.name}</h2>
-          {workflow.description && <Text type="secondary">{workflow.description}</Text>}
+          <h2 style={{ fontSize: 22, fontWeight: 700, margin: 0, color: '#1D1D1F', letterSpacing: -0.5 }}>{workflow.name}</h2>
+          {workflow.description && <Text style={{ color: '#86868B', fontSize: 14 }}>{workflow.description}</Text>}
         </div>
-        <Space>
-          <Tag icon={<CloudServerOutlined />} color={comfyuiStatus?.connected ? 'success' : 'error'}>
+        <Space size={8}>
+          <Tag
+            icon={<CloudServerOutlined />}
+            style={{
+              margin: 0,
+              borderRadius: 20,
+              padding: '2px 12px',
+              lineHeight: '22px',
+              background: comfyuiStatus?.connected ? 'rgba(52,199,89,0.1)' : 'rgba(255,59,48,0.1)',
+              color: comfyuiStatus?.connected ? '#34C759' : '#FF3B30',
+              border: 'none',
+              fontWeight: 500,
+            }}
+          >
             ComfyUI {comfyuiStatus?.connected ? '已连接' : '未连接'}
           </Tag>
-          <Tag color="blue">{user?.credits ?? 0} 积分</Tag>
-          <Tag color="orange">{workflow.credits_per_run} 积分/次</Tag>
+          <Tag style={{
+            margin: 0,
+            borderRadius: 20,
+            padding: '2px 12px',
+            lineHeight: '22px',
+            background: 'rgba(0,122,255,0.08)',
+            color: '#007AFF',
+            border: 'none',
+            fontWeight: 500,
+          }}>
+            {user?.credits ?? 0} 积分
+          </Tag>
+          <Tag style={{
+            margin: 0,
+            borderRadius: 20,
+            padding: '2px 12px',
+            lineHeight: '22px',
+            background: 'rgba(255,149,0,0.08)',
+            color: '#FF9500',
+            border: 'none',
+            fontWeight: 500,
+          }}>
+            {workflow.credits_per_run} 积分/次
+          </Tag>
           <Button
             type="primary"
             icon={<PlayCircleOutlined />}
             onClick={handleRun}
             loading={runStore.status === 'running'}
             disabled={runStore.status === 'running' || !comfyuiStatus?.connected}
+            style={{
+              borderRadius: 12,
+              height: 40,
+              paddingInline: 24,
+              fontWeight: 600,
+              background: runStore.status === 'running' || !comfyuiStatus?.connected
+                ? undefined
+                : 'linear-gradient(135deg, #007AFF, #5856D6)',
+              border: 'none',
+              boxShadow: runStore.status === 'running' || !comfyuiStatus?.connected
+                ? undefined
+                : '0 4px 12px rgba(0,122,255,0.3)',
+            }}
           >
             {runStore.status === 'running' ? '执行中...' : '运行'}
           </Button>
@@ -328,58 +390,72 @@ function WorkshopPage() {
       </div>
 
       <div style={{ flex: 1, display: 'flex', gap: 16, overflow: 'hidden' }}>
-        <div style={{ width: 320, overflowY: 'auto', paddingRight: 8 }}>
-          <Card title="基本参数" size="small" style={{ marginBottom: 8, borderRadius: 12 }}>
+        <div style={{ width: 340, overflowY: 'auto', paddingRight: 8 }}>
+          <div style={{ ...appleCard, marginBottom: 12, padding: 20 }}>
+            <h3 style={{ fontSize: 15, fontWeight: 600, color: '#1D1D1F', marginBottom: 16 }}>基本参数</h3>
             {basicFields.map(renderFormField)}
-            {basicFields.length === 0 && <Text type="secondary">无基本参数</Text>}
-          </Card>
+            {basicFields.length === 0 && <Text style={{ color: '#86868B' }}>无基本参数</Text>}
+          </div>
           {advancedFields.length > 0 && (
-            <Card title={<><SettingOutlined /> 高级参数</>} size="small" style={{ borderRadius: 12 }}>
+            <div style={{ ...appleCard, padding: 20 }}>
+              <h3 style={{ fontSize: 15, fontWeight: 600, color: '#1D1D1F', marginBottom: 16 }}>
+                <SettingOutlined style={{ marginRight: 6 }} />高级参数
+              </h3>
               {advancedFields.map(renderFormField)}
-            </Card>
+            </div>
           )}
         </div>
 
         <div style={{ flex: 1, overflowY: 'auto' }}>
           {runStore.status === 'running' && (
-            <Card style={{ borderRadius: 12, marginBottom: 12 }}>
+            <div style={{ ...appleCard, marginBottom: 12, padding: 24 }}>
               <div style={{ textAlign: 'center', padding: '20px 0' }}>
                 <Spin size="large" />
-                <div style={{ marginTop: 12 }}>
+                <div style={{ marginTop: 16 }}>
                   <Progress
                     percent={runStore.progressMax > 0 ? Math.round((runStore.progressValue / runStore.progressMax) * 100) : 0}
                     status="active"
+                    strokeColor="#007AFF"
+                    trailColor="rgba(0,122,255,0.1)"
                   />
                 </div>
                 {runStore.executingNode && (
-                  <Text type="secondary" style={{ marginTop: 8, display: 'block' }}>
+                  <Text style={{ marginTop: 8, display: 'block', color: '#86868B' }}>
                     正在执行: {runStore.executingNode}
                   </Text>
                 )}
               </div>
-            </Card>
+            </div>
           )}
 
           {runStore.status === 'failed' && (
-            <Card style={{ borderRadius: 12, marginBottom: 12 }}>
+            <div style={{ ...appleCard, marginBottom: 12, padding: 24 }}>
               <Result
                 status="error"
-                title="执行失败"
-                subTitle={runStore.errorMessage}
-                extra={<Button onClick={() => runStore.reset()}>重试</Button>}
+                title={<span style={{ color: '#1D1D1F', fontWeight: 600 }}>执行失败</span>}
+                subTitle={<span style={{ color: '#86868B' }}>{runStore.errorMessage}</span>}
+                extra={
+                  <Button
+                    onClick={() => runStore.reset()}
+                    style={{ borderRadius: 12, height: 40, paddingInline: 24, fontWeight: 500 }}
+                  >
+                    重试
+                  </Button>
+                }
               />
-            </Card>
+            </div>
           )}
 
           {images.length > 0 && (
-            <Card title="生成结果" size="small" style={{ borderRadius: 12 }}>
+            <div style={{ ...appleCard, padding: 20 }}>
+              <h3 style={{ fontSize: 15, fontWeight: 600, color: '#1D1D1F', marginBottom: 16 }}>生成结果</h3>
               <Row gutter={[12, 12]}>
                 {images.map((img, idx) => (
                   <Col xs={12} sm={8} md={6} key={idx}>
                     <Image
                       src={img.url}
                       alt={img.filename}
-                      style={{ borderRadius: 6, width: '100%' }}
+                      style={{ borderRadius: 12, width: '100%' }}
                       preview={{ mask: '查看大图' }}
                     />
                     <Button
@@ -388,23 +464,29 @@ function WorkshopPage() {
                       href={img.url}
                       target="_blank"
                       download
-                      style={{ marginTop: 2, width: '100%' }}
+                      style={{ marginTop: 4, width: '100%', borderRadius: 8, fontWeight: 500 }}
                     >
                       下载
                     </Button>
                   </Col>
                 ))}
               </Row>
-            </Card>
+            </div>
           )}
 
           {runStore.status === 'idle' && images.length === 0 && (
-            <Card style={{ borderRadius: 12, height: 240, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div style={{ textAlign: 'center', color: '#d2d2d7' }}>
-                <PlayCircleOutlined style={{ fontSize: 32, marginBottom: 12 }} />
-                <div>配置参数后点击"运行"开始生成</div>
+            <div style={{
+              ...appleCard,
+              height: 280,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+              <div style={{ textAlign: 'center', color: '#C7C7CC' }}>
+                <PlayCircleOutlined style={{ fontSize: 40, marginBottom: 16 }} />
+                <div style={{ fontSize: 15, fontWeight: 500 }}>配置参数后点击"运行"开始生成</div>
               </div>
-            </Card>
+            </div>
           )}
         </div>
       </div>

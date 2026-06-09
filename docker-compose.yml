@@ -3,16 +3,16 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: ai-creative-backend
+    container_name: ai-creative-v2-backend
     restart: unless-stopped
     env_file:
-      - backend/.env.production
+      - backend/env.production
     volumes:
-      - ai-creative-data:/app/data
-      - ai-creative-uploads:/app/uploads
-      - ai-creative-results:/app/storage/results
+      - ai-creative-v2-data:/app/data
+      - ai-creative-v2-uploads:/app/uploads
+      - ai-creative-v2-results:/app/storage/results
     networks:
-      - ai-creative-net
+      - ai-creative-v2-net
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 30s
@@ -24,22 +24,22 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: ai-creative-frontend
+    container_name: ai-creative-v2-frontend
     restart: unless-stopped
     ports:
-      - "4000:80"
-      - "4001:81"
+      - "7000:80"
+      - "7001:81"
     depends_on:
       backend:
         condition: service_healthy
     networks:
-      - ai-creative-net
+      - ai-creative-v2-net
 
 volumes:
-  ai-creative-data:
-  ai-creative-uploads:
-  ai-creative-results:
+  ai-creative-v2-data:
+  ai-creative-v2-uploads:
+  ai-creative-v2-results:
 
 networks:
-  ai-creative-net:
+  ai-creative-v2-net:
     driver: bridge
